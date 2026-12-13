@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1120">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Julis Level-Up</title>
+<meta name="claude:search" content="Lern-App für die 5. Klasse am Gymnasium (NRW) mit kurzen Spielrunden in Mathe, Deutsch, Englisch, Biologie und Erdkunde. Man sammelt Erfahrungspunkte, steigt im Level auf, hält eine Tagesserie und holt Bronze, Silber oder Gold. Dunkles, cooles Design, Hell- und Dunkelmodus, läuft komplett offline in einer Datei.">
+<style>
+/* Plan: Dashboard wie in einem Spiel. Tiefes Indigo, elektrisches Blau als Akzent, Gold nur für XP. Pro Fach eine eigene Farbe. Kein Rot, Hinweise sind amber. */
+:root{--bg:#f3f4fa;--card:#ffffff;--ink:#141a2e;--mute:#5f678a;--line:#dde0ee;--accent:#4560f0;--xp:#e09a00;--ok:#12805a;--okbg:#d8f3e7;--hint:#865a00;--hintbg:#fff0c9;--ui:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+:root{color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1020;--card:#171b31;--ink:#eef0fb;--mute:#99a1c4;--line:#272d4e;--accent:#8aa0ff;--xp:#ffc83d;--ok:#5fe0a8;--okbg:#11362a;--hint:#ffd277;--hintbg:#3a2e12}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1020;--card:#171b31;--ink:#eef0fb;--mute:#99a1c4;--line:#272d4e;--accent:#8aa0ff;--xp:#ffc83d;--ok:#5fe0a8;--okbg:#11362a;--hint:#ffd277;--hintbg:#3a2e12}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-weight:600;font-size:17px;line-height:1.4;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #6f8cff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:540px;margin:0 auto;padding:14px 16px 48px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.ring{width:84px;height:84px;flex:none}
+.ring .bg{fill:none;stroke:var(--line);stroke-width:8}
+.ring .fg{fill:none;stroke:var(--xp);stroke-width:8;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .6s}
+.ring text{fill:var(--ink);font-weight:800;text-anchor:middle}
+.hi{flex:1;min-width:0}
+.hi small{color:var(--mute);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.75rem}
+.hi h1{margin:0;font-size:1.7rem;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:4px 12px;border-radius:99px;background:var(--card);border:2px solid var(--line);font-size:.85rem;font-weight:800}
+.chip b{color:var(--xp)}
+.themebtn{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0;flex:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{position:relative;text-align:left;border:0;border-radius:24px;padding:16px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;color:var(--on);background:linear-gradient(150deg,var(--c),var(--c2));transition:transform .12s;overflow:hidden}
+.tile:active{transform:scale(.97)}
+.tile:last-child:nth-child(odd){grid-column:1/-1;min-height:110px}
+.tile svg.ic{width:38px;height:38px}
+.tile h2{margin:0;font-size:1.3rem;font-weight:800;letter-spacing:-.01em;line-height:1.1}
+.tile small{display:block;opacity:.85;font-size:.82rem;font-weight:700;margin-top:2px}
+.tile .dm{position:absolute;top:14px;right:14px;font-size:.8rem;font-weight:800;opacity:.9}
+.foot{margin:22px 4px 0;color:var(--mute);font-size:.85rem;text-align:center}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+.back{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 16px;font-weight:800}
+.cnt{font-weight:800;color:var(--mute)}
+.atitle{margin:6px 0 4px;font-size:2rem;font-weight:800;letter-spacing:-.02em}
+.gh{font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.75rem;color:var(--mute);margin:18px 2px 8px}
+.list{display:grid;gap:10px}
+.gcard{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-left:8px solid var(--c);border-radius:18px;padding:12px 16px}
+.gcard:active{transform:scale(.98)}
+.gcard h3{margin:0;font-size:1.1rem;font-weight:800}
+.gcard small{color:var(--mute);font-weight:600}
+.dia{color:var(--xp);letter-spacing:2px;white-space:nowrap;font-size:1.1rem}
+.dia i{font-style:normal;color:var(--line)}
+</style>
+<div id="app"></div>
+
+<style>
+.prog{display:flex;gap:5px;margin-bottom:16px}
+.prog i{flex:1;height:10px;border-radius:99px;background:var(--line);transition:background .3s}
+.prog i.done{background:var(--c)}
+.prog i.now{background:var(--c);opacity:.45}
+.qcard{background:var(--card);border:2px solid var(--line);border-bottom:6px solid var(--c);border-radius:22px;padding:18px 16px;text-align:center;margin-bottom:14px}
+.q{font-weight:800;font-size:1.7rem;line-height:1.2;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.q.sm{font-size:1.2rem}
+.q small{display:block;font-size:.9rem;font-weight:700;color:var(--mute);margin-bottom:6px;letter-spacing:.02em}
+.story{font-size:1.05rem;font-weight:600;text-align:left;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--bg);line-height:1.5}
+.sent{font-size:1.3rem;font-weight:700;margin:0 0 10px;line-height:1.35}
+.sent b{color:var(--c);border-bottom:3px solid var(--c)}
+.gapw{font-weight:800;font-size:2.2rem;letter-spacing:.03em;margin:4px 0}
+.gapw u{text-decoration:none;display:inline-block;min-width:1.4em;border-bottom:4px solid var(--c);color:var(--c)}
+.choices{display:grid;gap:10px}
+.choice{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:13px 16px;font-weight:800;font-size:1.15rem;transition:transform .1s;text-align:center}
+.choice:active{transform:scale(.98)}
+.choice.ok{background:var(--okbg);border-color:var(--ok)}
+.choice.try{background:var(--hintbg);border-color:var(--hint);opacity:.7}
+.choices.two{grid-template-columns:1fr 1fr}
+.choices.three{grid-template-columns:repeat(3,1fr)}
+.choices.big .choice{font-size:1.7rem}
+.disp{min-height:64px;background:var(--card);border:3px solid var(--line);border-radius:16px;text-align:center;font-weight:800;font-size:2.3rem;line-height:64px;margin-bottom:10px;letter-spacing:.04em}
+.disp.ok{background:var(--okbg);border-color:var(--ok)}
+.disp.hint{background:var(--hintbg);border-color:var(--hint)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:10px 0;font-weight:800;font-size:1.5rem}
+.key:active{background:var(--line)}
+.key:disabled{opacity:.35}
+.key.go{background:var(--c);border-color:var(--c);color:var(--on)}
+.tin{width:100%;padding:14px;border-radius:14px;border:3px solid var(--line);background:var(--card);font-weight:800;font-size:1.4rem;text-align:center}
+.tin.ok{background:var(--okbg);border-color:var(--ok)}
+.tin.hint{background:var(--hintbg);border-color:var(--hint)}
+.diff{margin:10px 0 0;font-size:1.2rem;font-weight:800}
+.diff mark{background:var(--hintbg);color:var(--hint);border-bottom:3px solid var(--hint);border-radius:3px;padding:0 1px}
+.fb{margin-top:14px;border-radius:16px;padding:12px 16px;display:grid;gap:10px}
+.fb[hidden]{display:none}
+.fb.ok{background:var(--okbg);color:var(--ok)}
+.fb.hint{background:var(--hintbg);color:var(--hint)}
+.fb.reveal{background:var(--card);border:2px solid var(--line);color:var(--ink)}
+.fb p{margin:0;font-weight:800}
+.btn{background:var(--c);color:var(--on);border:0;border-radius:14px;padding:12px 18px;font-weight:800;font-size:1.1rem}
+.btn.ghost{background:var(--card);color:var(--ink);border:3px solid var(--line)}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .btn{flex:1 1 130px}
+.spk{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.spk svg{width:22px;height:22px}
+.result{text-align:center;padding-top:22px}
+.medal{width:120px;height:120px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:1.1rem;font-weight:800;color:#2b1d00;border:6px solid rgba(255,255,255,.35);box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.medal.m1{background:linear-gradient(145deg,#e0a46b,#b36d2e)}
+.medal.m2{background:linear-gradient(145deg,#eef1f7,#a9b2c6)}
+.medal.m3{background:linear-gradient(145deg,#ffe27a,#e0a000)}
+.result h2{font-size:1.9rem;margin:6px 0 4px;font-weight:800;letter-spacing:-.02em}
+.result p{margin:0 0 6px;color:var(--mute)}
+.xpbox{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 22px}
+</style>
+
+<script>
+(function(){
+'use strict';
+var app=document.querySelector('#app');
+var $=function(s){return document.querySelector(s)};
+var rnd=function(a,b){return Math.floor(Math.random()*(b-a+1))+a};
+var pick=function(a){return a[rnd(0,a.length-1)]};
+var shuffle=function(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=rnd(0,i);var t=a[i];a[i]=a[j];a[j]=t}return a};
+var pad2=function(n){return (n<10?'0':'')+n};
+var fmt=function(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
+var ROUND=8,XPL=150;
+
+/* ================= Speicher ================= */
+var KEY='julis-levelup-v1';
+var store={stars:{},xp:0,streak:0,last:'',theme:'auto'};
+try{var raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){for(var k in store){if(raw[k]!==undefined)store[k]=raw[k]}}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function applyTheme(){var r=document.documentElement;if(store.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',store.theme)}
+applyTheme();
+function dayStr(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+
+/* ================= Sprache ================= */
+var hasSpeech=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
+function speak(text,lang,rate){
+  if(!hasSpeech)return;
+  try{
+    var u=new SpeechSynthesisUtterance(text);u.lang=lang||'de-DE';u.rate=rate||.85;
+    var vs=speechSynthesis.getVoices()||[],pre=(lang||'de-DE').slice(0,2).toLowerCase();
+    for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.toLowerCase().indexOf(pre)===0){u.voice=vs[i];break}}
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(e){}
+}
+var SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+/* ================= Fragen-Bausteine ================= */
+function copy(o,e){for(var k in (e||{}))o[k]=e[k];return o}
+function choiceQ(key,q,correct,wrongs,e){return copy({key:key,q:q,kind:'choice',answer:correct,options:shuffle([correct].concat(wrongs))},e)}
+function fixedQ(key,q,options,correct,e){return copy({key:key,q:q,kind:'choice',answer:correct,options:options},e)}
+function numQ(key,q,ans,hint,e){return copy({key:key,q:q,kind:'num',answer:String(ans),hint:hint},e)}
+function typeQ(key,answer,hint){return {key:key,q:'Höre zu und schreibe auf, was du hörst.',kind:'type',answer:answer,say:answer,sayLang:'de-DE',hint:hint,sm:true}}
+function mk(f){return function(){return f.apply(null,arguments)}}
+
+/* ================= MATHE ================= */
+function genSchriftlich(){
+  var t=rnd(1,6),a,b,q,ans,h;
+  if(t===1){a=rnd(1200,9999);b=rnd(1200,9999);q=fmt(a)+' + '+fmt(b);ans=a+b;h='Schreibe die Zahlen untereinander, fange bei den Einern an und vergiss den Übertrag nicht.'}
+  else if(t===2){a=rnd(3000,9999);b=rnd(1000,a-100);q=fmt(a)+' − '+fmt(b);ans=a-b;h='Untereinander schreiben, bei den Einern anfangen. Oder ergänzen: Was fehlt von '+fmt(b)+' bis '+fmt(a)+'?'}
+  else if(t===3){a=rnd(120,999);b=rnd(3,9);q=fmt(a)+' × '+b;ans=a*b;h='Rechne Hunderter, Zehner und Einer einzeln mal '+b+' und addiere die Ergebnisse.'}
+  else if(t===4){a=rnd(12,99);b=rnd(11,29);q=a+' × '+b;ans=a*b;h='Zerlege '+b+' in Zehner und Einer, rechne zwei Teilaufgaben und addiere.'}
+  else{b=rnd(3,9);var qq=rnd(50,999);a=b*qq;q=fmt(a)+' ÷ '+b;ans=qq;h='Teile Stelle für Stelle. Zur Probe rechnest du das Ergebnis mal '+b+'.'}
+  return numQ(q,q+' = ?',ans,h);
+}
+function genKopf(){
+  var a=rnd(2,12),b=rnd(2,12),t=rnd(1,4);
+  if(t===1)return numQ(a+'x'+b,a+' × '+b+' = ?',a*b,'Nimm eine Aufgabe, die du sicher kannst, und rechne weiter.');
+  if(t===2)return numQ((a*b)+'/'+a,(a*b)+' ÷ '+a+' = ?',b,'Die Malaufgabe hilft: '+a+' mal wie viel ergibt '+(a*b)+'?');
+  var x=rnd(2,9),y=rnd(2,9)*10;
+  if(t===3)return numQ(x+'x'+y,x+' × '+y+' = ?',x*y,'Rechne ohne die Null und hänge sie danach wieder an.');
+  return numQ((x*y)+'/'+x,(x*y)+' ÷ '+x+' = ?',y,'Rechne ohne die Null und hänge sie danach wieder an.');
+}
+function genKlammer(){
+  var t=rnd(1,6),a,b,c,d,q,ans;
+  if(t===1){a=rnd(2,20);b=rnd(2,9);c=rnd(2,9);q=a+' + '+b+' × '+c;ans=a+b*c}
+  else if(t===2){a=rnd(2,12);b=rnd(2,12);c=rnd(2,9);q='('+a+' + '+b+') × '+c;ans=(a+b)*c}
+  else if(t===3){b=rnd(2,9);c=rnd(2,9);a=b*c+rnd(1,20);q=a+' − '+b+' × '+c;ans=a-b*c}
+  else if(t===4){a=rnd(2,9);b=rnd(2,9);c=rnd(1,a*b-1);q=a+' × '+b+' − '+c;ans=a*b-c}
+  else if(t===5){b=rnd(2,9);var qq=rnd(2,12);a=b*qq;c=rnd(2,20);q=a+' ÷ '+b+' + '+c;ans=qq+c}
+  else{a=rnd(2,15);b=rnd(2,9);c=rnd(2,9);d=rnd(1,b*c+a-1);q=a+' + '+b+' × '+c+' − '+d;ans=a+b*c-d}
+  return numQ(q,q+' = ?',ans,'Klammern zuerst. Dann Punkt vor Strich: Mal und Geteilt kommen vor Plus und Minus.');
+}
+var UNITS=[[10,'Zehner'],[100,'Hunderter'],[1000,'Tausender']];
+function genRunden(){
+  if(Math.random()<.6){
+    var n=rnd(1100,98999),u=pick(UNITS);
+    return numQ('r'+n+u[1],'Runde '+fmt(n)+' auf '+u[1]+'.',Math.round(n/u[0])*u[0],'Schau auf die Ziffer rechts neben der Rundungsstelle. 0 bis 4: abrunden. 5 bis 9: aufrunden.');
+  }
+  var m=rnd(10000,99999),places=[[1,'Einer'],[10,'Zehner'],[100,'Hunderter'],[1000,'Tausender'],[10000,'Zehntausender']],p=pick(places);
+  return numQ('s'+m+p[1],'Welche Ziffer steht bei '+fmt(m)+' an der '+p[1]+'stelle?',Math.floor(m/p[0])%10,'Von rechts nach links: Einer, Zehner, Hunderter, Tausender, Zehntausender.');
+}
+function genGroessen(){
+  var t=rnd(1,10),n,q,ans,h;
+  if(t===1){n=rnd(2,30);q=n+' m = ? cm';ans=n*100;h='1 m sind 100 cm.'}
+  else if(t===2){n=rnd(2,15);q=n+' km = ? m';ans=n*1000;h='1 km sind 1000 m.'}
+  else if(t===3){n=rnd(2,12);q=n+' kg = ? g';ans=n*1000;h='1 kg sind 1000 g.'}
+  else if(t===4){n=rnd(2,12);q=(n*1000)+' g = ? kg';ans=n;h='1000 g sind 1 kg.'}
+  else if(t===5){n=rnd(2,6);q=n+' h = ? min';ans=n*60;h='1 h sind 60 min.'}
+  else if(t===6){n=rnd(2,9);q=n+' min = ? s';ans=n*60;h='1 min sind 60 s.'}
+  else if(t===7){n=rnd(2,15);q=(n*100)+' cm = ? m';ans=n;h='100 cm sind 1 m.'}
+  else if(t===8){var k=rnd(1,9),g=rnd(1,9)*100;q=k+' kg '+g+' g = ? g';ans=k*1000+g;h='Wandle die kg in g um (mal 1000) und addiere die Gramm.'}
+  else if(t===9){var hh=rnd(1,3),mm=pick([10,15,20,30,40,45,50]);q=hh+' h '+mm+' min = ? min';ans=hh*60+mm;h='Wandle die Stunden in Minuten um (mal 60) und addiere die Minuten.'}
+  else{n=rnd(2,20);q=n+' cm = ? mm';ans=n*10;h='1 cm sind 10 mm.'}
+  return numQ(q,q,ans,h);
+}
+function genFlaeche(){
+  var t=rnd(1,4),a=rnd(3,20),b=rnd(2,15);
+  if(b===a)b++;
+  if(t===1)return numQ('u'+a+'x'+b,'Ein Rechteck ist '+a+' cm lang und '+b+' cm breit. Wie groß ist der Umfang (in cm)?',2*(a+b),'Umfang = 2 × (Länge + Breite).',{sm:true});
+  if(t===2)return numQ('f'+a+'x'+b,'Ein Rechteck ist '+a+' cm lang und '+b+' cm breit. Wie groß ist der Flächeninhalt (in cm²)?',a*b,'Flächeninhalt = Länge × Breite.',{sm:true});
+  if(t===3)return numQ('qu'+a,'Ein Quadrat hat die Seitenlänge '+a+' cm. Wie groß ist der Umfang (in cm)?',4*a,'Ein Quadrat hat vier gleich lange Seiten.',{sm:true});
+  return numQ('qf'+a,'Ein Quadrat hat die Seitenlänge '+a+' cm. Wie groß ist der Flächeninhalt (in cm²)?',a*a,'Flächeninhalt = Seite × Seite.',{sm:true});
+}
+var GEO=[['Wie nennt man Geraden, die sich nie schneiden?','parallel','senkrecht','schief','Sie haben überall den gleichen Abstand.'],['Wie groß ist ein rechter Winkel?','90°','60°','180°','Er sieht aus wie die Ecke eines Blattes Papier.'],['Wie viele Ecken hat ein Würfel?','8','6','12','Vier oben, vier unten.'],['Wie viele Kanten hat ein Würfel?','12','8','6','Vier oben, vier unten, vier senkrechte.'],['Wie viele Flächen hat ein Würfel?','6','8','12','Oben, unten und vier Seiten.'],['Welche Figur hat vier gleich lange Seiten und vier rechte Winkel?','Das Quadrat','Das Rechteck','Das Dreieck','Beim Rechteck sind nur die gegenüberliegenden Seiten gleich lang.'],['Wie heißt ein Winkel, der kleiner als 90° ist?','spitzer Winkel','stumpfer Winkel','gestreckter Winkel','Er ist „spitz“ wie die Spitze eines Stifts.'],['Wie groß ist ein gestreckter Winkel?','180°','90°','360°','Seine Schenkel bilden eine gerade Linie.'],['Wie viele Symmetrieachsen hat ein Quadrat?','4','2','1','Zwei durch die Seitenmitten, zwei durch die Ecken.'],['Was ist unbegrenzt lang?','Eine Gerade','Eine Strecke','Ein Punkt','Eine Strecke hat einen Anfang und ein Ende.'],['Welche Einheit nutzt man für Flächeninhalte?','cm²','cm','cm³','Fläche heißt „Länge mal Breite“, also Quadratzentimeter.'],['Welche Einheit nutzt man für den Umfang?','cm','cm²','cm³','Der Umfang ist eine Länge.']];
+function bankGeo(){return GEO.map(function(g){return choiceQ(g[0],g[0],g[1],[g[2],g[3]],{sm:true,hint:g[4]})})}
+function genText(){
+  var t=rnd(1,6),a,b,c;
+  if(t===1){a=rnd(18,32);b=rnd(2,6);return numQ('t1'+a+b,'Eine Klasse hat '+a+' Kinder. Für den Bus bezahlt jedes Kind '+b+' €. Wie viel Euro sind das insgesamt?',a*b,'Gleiche Gruppen: Das ist eine Malaufgabe.',{sm:true,tx:1})}
+  if(t===2){a=rnd(2,6);b=rnd(4,12)*10;return numQ('t2'+a+b,'Ein Zug fährt '+a+' Stunden lang mit '+b+' km pro Stunde. Wie viele Kilometer legt er zurück?',a*b,'Strecke = Zeit × Geschwindigkeit.',{sm:true})}
+  if(t===3){a=rnd(6,24);b=rnd(3,9);return numQ('t3'+a+b,'In einer Packung sind '+a+' Stifte. Wie viele Stifte sind in '+b+' Packungen?',a*b,'Gleiche Gruppen: Das ist eine Malaufgabe.',{sm:true})}
+  if(t===4){a=rnd(80,150);b=rnd(10,35);c=rnd(10,40);return numQ('t4'+a+b+c,'Juli hat '+a+' € gespart. Sie kauft ein Buch für '+b+' € und ein Spiel für '+c+' €. Wie viel Euro bleiben übrig?',a-b-c,'Rechne zuerst aus, was sie insgesamt ausgibt. Dann ziehst du das vom Gesparten ab.',{sm:true})}
+  if(t===5){b=pick([4,6,7,8,9]);c=rnd(5,15);return numQ('t5'+b+c,(b*c)+' Kinder sollen in Gruppen zu je '+b+' Kindern eingeteilt werden. Wie viele Gruppen gibt es?',c,'Wie oft passt '+b+' in '+(b*c)+'? Das ist eine Geteiltaufgabe.',{sm:true})}
+  a=rnd(40,60);b=rnd(2,4);c=rnd(5,25);
+  return numQ('t6'+a+b+c,'Ein Bus hat '+a+' Sitzplätze. '+b+' Busse fahren zum Sportfest, mit insgesamt '+(a*b-c)+' Kindern. Wie viele Plätze bleiben frei?',c,'Rechne erst alle Plätze aus (mal), dann ziehst du die Kinder ab.',{sm:true});
+}
+
+/* ================= DEUTSCH ================= */
+var TEXTS=[
+ {t:'Der Wanderfalke ist der schnellste Vogel der Welt. Im Sturzflug erreicht er über 300 Kilometer pro Stunde. Er jagt vor allem andere Vögel, die er in der Luft fängt. Früher war er in Deutschland fast ausgestorben, heute gibt es wieder mehr Tiere.',qs:[['Wie jagt der Wanderfalke?','Er fängt Vögel in der Luft.','Er gräbt Mäuse aus der Erde.','Er taucht nach Fischen.'],['Was ist das Besondere am Wanderfalken?','Er ist der schnellste Vogel der Welt.','Er kann am längsten fliegen.','Er ist der größte Vogel Deutschlands.']]},
+ {t:'Eine Honigbiene besucht an einem Tag mehrere hundert Blüten. Dabei sammelt sie Nektar und Pollen. Den Nektar verwandelt sie im Bienenstock zu Honig. Ohne Bienen würden viele Pflanzen keine Früchte tragen.',qs:[['Was wird im Bienenstock zu Honig?','Der Nektar','Der Pollen','Das Wasser'],['Was würde ohne Bienen passieren?','Viele Pflanzen würden keine Früchte tragen.','Es würde nicht mehr regnen.','Es gäbe keine Blüten mehr.']]},
+ {t:'Marie steht vor der Tür ihrer neuen Schule. Ihr Herz klopft schnell und ihre Hände sind feucht. Sie kennt noch niemanden. Dann lächelt ein Mädchen sie an und sagt: „Hallo, ich bin Zoe. Komm, setz dich zu uns!“ Plötzlich fühlt sich Marie viel leichter.',qs:[['Wie fühlt sich Marie am Anfang?','Aufgeregt und unsicher','Müde und gelangweilt','Wütend und laut'],['Was verändert ihre Stimmung?','Zoe spricht sie freundlich an.','Die Schulglocke läutet.','Ihre Mutter holt sie ab.']]},
+ {t:'Die Erde braucht etwa 365 Tage, um einmal um die Sonne zu laufen. Das nennen wir ein Jahr. Der Mond umkreist die Erde in ungefähr 27 Tagen. Weil sich die Erde dabei auch dreht, wechseln sich Tag und Nacht ab.',qs:[['Wie lange braucht die Erde für einen Umlauf um die Sonne?','Etwa 365 Tage','Etwa 27 Tage','Etwa 24 Stunden'],['Was umkreist die Erde in ungefähr 27 Tagen?','Der Mond','Die Sonne','Der Mars']]}
+];
+function bankLesen(){
+  var out=[];
+  TEXTS.forEach(function(x,i){x.qs.forEach(function(q,j){out.push(choiceQ('l'+i+j,q[0],q[1],[q[2],q[3]],{vis:'<p class="story">'+x.t+'</p>',sm:true,hint:'Lies den Text noch einmal in Ruhe. Die Antwort steht fast wörtlich darin.'}))})});
+  return out;
+}
+var WART=[['Der *Hund* bellt.','Nomen'],['Der Hund *bellt*.','Verb'],['Der *schnelle* Hund rennt.','Adjektiv'],['*Der* Hund bellt.','Artikel'],['*Er* liest ein Buch.','Pronomen'],['Das Buch liegt *auf* dem Tisch.','Präposition'],['*Wir* spielen Fußball.','Pronomen'],['Sie kauft *eine* Jacke.','Artikel'],['Die *Freude* war riesig.','Nomen'],['Wir *lachen* viel.','Verb'],['Ein *mutiger* Junge half uns.','Adjektiv'],['Der Ball liegt *unter* dem Bett.','Präposition'],['*Sie* hilft ihrem Bruder.','Pronomen'],['Er steht *neben* der Tür.','Präposition'],['Das *Wetter* ist heute schön.','Nomen'],['Wir *spielen* draußen.','Verb']];
+var WARTH={Nomen:'Nomen sind Namen für Menschen, Tiere, Dinge und Gefühle. Du kannst einen Artikel davorsetzen.',Verb:'Verben sagen, was jemand tut oder was passiert.',Adjektiv:'Adjektive sagen, wie etwas ist. Man kann sie steigern.',Artikel:'Artikel sind die Begleiter von Nomen: der, die, das, ein, eine.',Pronomen:'Pronomen stehen für Nomen oder Personen: ich, du, er, sie, wir.',Präposition:'Präpositionen sagen, wo etwas ist: auf, unter, neben, in, vor.'};
+function bankWart(){return WART.map(function(w){return fixedQ(w[0],'Welche Wortart ist das markierte Wort?',['Nomen','Verb','Adjektiv','Artikel','Pronomen','Präposition'],w[1],{vis:'<p class="sent">'+w[0].replace(/\*(.+?)\*/,'<b>$1</b>')+'</p>',two:true,sm:true,hint:WARTH[w[1]]})})}
+var SG=[['Der Hund','frisst','den Knochen'],['Lena','liest','ein Buch'],['Mein Bruder','repariert','das Fahrrad'],['Die Lehrerin','schreibt','den Satz'],['Der Junge','kauft','ein Eis'],['Papa','kocht','eine Suppe'],['Die Kinder','spielen','Fußball'],['Oma','backt','einen Kuchen']];
+var SGN=['Subjekt','Prädikat','Objekt'];
+function bankSG(){
+  var out=[];
+  SG.forEach(function(s,i){
+    var sent=s[0]+' '+s[1]+' '+s[2]+'.';
+    SGN.forEach(function(r,k){
+      var h=k===0?'Frage nach dem Subjekt: Wer oder was '+s[1]+'?':k===1?'Das Prädikat sagt, was jemand tut. Es ist das Verb.':'Frage nach dem Objekt: Wen oder was? Es ergänzt das Prädikat.';
+      out.push(fixedQ('sg'+i+r,'Welches Satzglied ist das '+r+'?',shuffle(s),s[k],{vis:'<p class="sent">'+sent+'</p>',sm:true,hint:h}));
+    });
+  });
+  return out;
+}
+var ZEIT=[['Wir spielten gestern Fußball.','Präteritum'],['Wir haben gestern Fußball gespielt.','Perfekt'],['Wir spielen heute Fußball.','Präsens'],['Er las ein Buch.','Präteritum'],['Er hat ein Buch gelesen.','Perfekt'],['Er liest ein Buch.','Präsens'],['Sie ging nach Hause.','Präteritum'],['Sie ist nach Hause gegangen.','Perfekt'],['Sie geht nach Hause.','Präsens'],['Ich sah einen Film.','Präteritum'],['Ich habe einen Film gesehen.','Perfekt']];
+var ZEITH={Präsens:'Das Präsens beschreibt, was jetzt passiert.',Präteritum:'Das Präteritum ist eine einzelne Verbform der Vergangenheit, zum Beispiel „spielte“.',Perfekt:'Das Perfekt besteht aus „haben“ oder „sein“ und einem Partizip, zum Beispiel „hat gespielt“.'};
+var PRAET=[['gehen','ging','gehte','gang'],['laufen','lief','laufte','lauf'],['sehen','sah','sehte','saß'],['essen','aß','esste','eß'],['fahren','fuhr','fahrte','fuhrt'],['schreiben','schrieb','schreibte','schrib'],['trinken','trank','trinkte','trunk'],['nehmen','nahm','nehmte','nam'],['kommen','kam','kommte','kom'],['singen','sang','singte','sung']];
+function bankZeit(){
+  var a=ZEIT.map(function(z){return fixedQ('z'+z[0],'In welcher Zeitform steht der Satz?',['Präsens','Präteritum','Perfekt'],z[1],{vis:'<p class="sent">'+z[0]+'</p>',three:true,sm:true,hint:ZEITH[z[1]]})});
+  var b=PRAET.map(function(p){return choiceQ('p'+p[0],'Wie heißt das Präteritum von „'+p[0]+'“? (er …)',p[1],[p[2],p[3]],{sm:true,hint:'Starke Verben ändern den Stammvokal. Sprich den Satz „Gestern … er“ laut.'})});
+  return a.concat(b);
+}
+var DASS=[['Ich glaube, ___ es bald regnet.','dass'],['___ Fahrrad ist neu.','das'],['Er sagt, ___ er müde ist.','dass'],['Wo ist ___ Buch?','das'],['Ich weiß, ___ du recht hast.','dass'],['Das Auto, ___ dort steht, gehört Opa.','das'],['Es ist schön, ___ du da bist.','dass'],['___ Wetter ist heute gut.','das'],['Sie hofft, ___ die Sonne scheint.','dass'],['Wir sehen ___ Haus am Berg.','das']];
+function bankDass(){return DASS.map(function(d){var cap=d[0].indexOf('___')===0,o=cap?['Das','Dass']:['das','dass'],ans=d[1]==='das'?o[0]:o[1];return fixedQ('d'+d[0],'das oder dass?',o,ans,{vis:'<p class="sent">'+d[0].replace('___','<b>____</b>')+'</p>',two:true,big:true,sm:true,hint:'Ersatzprobe: Kannst du „dieses“ oder „welches“ einsetzen? Dann schreibst du „das“ mit einem s. Sonst „dass“.'})})}
+var SLAUT=[['Stra_e','ß','Straße'],['Fu_','ß','Fuß'],['Flu_','ss','Fluss'],['mü_en','ss','müssen'],['e_en','ss','essen'],['hei_en','ß','heißen'],['Hau_','s','Haus'],['Gra_','s','Gras'],['Wa_er','ss','Wasser'],['gro_','ß','groß'],['Gru_','ß','Gruß'],['Schlo_','ss','Schloss'],['Me_er','ss','Messer'],['flie_en','ß','fließen'],['Ku_','ss','Kuss']];
+var SLH={'ß':'Der Vokal davor ist lang oder ein Doppellaut, also schreibt man ß.','ss':'Der Vokal davor ist kurz, also schreibt man ss.','s':'Verlängere das Wort: Man hört ein weiches s, also schreibt man s.'};
+function bankSLaut(){return SLAUT.map(function(w){return fixedQ('sl'+w[0],'s, ss oder ß?',['s','ss','ß'],w[1],{vis:'<div class="gapw">'+w[0].replace('_','<u>&nbsp;</u>')+'</div>',three:true,big:true,hint:SLH[w[1]]+' ('+w[2]+')'})})}
+var VERL=[['Run_','Runde','d','t'],['Mon_','Monde','d','t'],['Ta_','Tage','g','k'],['gel_','gelbe','b','p'],['Zwer_','Zwerge','g','k'],['Ban_','Bänder','d','t'],['Lie_','Lieder','d','t'],['Sar_','Särge','g','k'],['kal_','kalte','t','d'],['Pfer_','Pferde','d','t'],['Gel_','Gelder','d','t'],['Klei_','Kleider','d','t'],['Hu_','Hüte','t','d'],['Ber_','Berge','g','k']];
+function bankVerl(){return VERL.map(function(v){return fixedQ('v'+v[0],'Verlängere das Wort. Welcher Buchstabe fehlt?',shuffle([v[2],v[3]]),v[2],{vis:'<div class="gapw">'+v[0].replace('_','<u>&nbsp;</u>')+'</div><p style="margin:0;color:var(--mute)">verlängert: '+v[1]+'</p>',hint:'Sprich das lange Wort: '+v[1]+'. Du hörst ein '+v[2]+'.',two:true,big:true})})}
+var ZSET=[['Ich kaufe Äpfel, Birnen und Bananen.','Ich kaufe Äpfel Birnen, und Bananen.','Ich kaufe, Äpfel Birnen und Bananen.','Bei Aufzählungen steht ein Komma zwischen den Gliedern. Vor „und“ steht keins.'],['Wir brauchen Mehl, Zucker, Eier und Butter.','Wir brauchen Mehl Zucker, Eier, und Butter.','Wir brauchen, Mehl, Zucker Eier und Butter.','Aufzählungen trennt man mit Kommas. Vor „und“ steht keins.'],['Lena sagt: „Ich komme gleich.“','Lena sagt „Ich komme gleich“.','Lena sagt, Ich komme gleich.','Vor der wörtlichen Rede steht ein Doppelpunkt, die Rede steht in Anführungszeichen.'],['Er fragte: „Kommst du mit?“','Er fragte, „Kommst du mit.“','Er fragte „Kommst du mit“?','Das Fragezeichen gehört in die wörtliche Rede, vor das Anführungszeichen.'],['Im Zoo sahen wir Löwen, Affen und Zebras.','Im Zoo sahen wir Löwen Affen, und Zebras.','Im Zoo, sahen wir Löwen Affen und Zebras.','Bei Aufzählungen steht ein Komma zwischen den Gliedern. Vor „und“ steht keins.'],['Mama ruft: „Das Essen ist fertig!“','Mama ruft „Das Essen ist fertig“!','Mama ruft, „Das Essen ist fertig.“','Das Ausrufezeichen gehört in die wörtliche Rede.'],['Paul fragt: „Hast du Zeit?“','Paul fragt „Hast du Zeit“?','Paul fragt, „Hast du Zeit.“','Das Fragezeichen gehört in die wörtliche Rede, vor das Anführungszeichen.'],['Zum Frühstück gibt es Brot, Käse, Honig und Tee.','Zum Frühstück gibt es Brot Käse, Honig, und Tee.','Zum Frühstück, gibt es Brot Käse Honig und Tee.','Aufzählungen trennt man mit Kommas. Vor „und“ steht keins.'],['Der Lehrer sagt: „Öffnet bitte eure Hefte.“','Der Lehrer sagt „Öffnet bitte eure Hefte“.','Der Lehrer sagt, „Öffnet bitte eure Hefte.“','Vor der wörtlichen Rede steht ein Doppelpunkt, die Rede steht in Anführungszeichen.']];
+function bankZ(){return ZSET.map(function(z){return choiceQ('zs'+z[0],'Welcher Satz ist richtig gesetzt?',z[0],[z[1],z[2]],{sm:true,hint:z[3]})})}
+var DIK_W=['Straße','Fußball','Wochenende','Geschwister','Gemüse','Verspätung','Bibliothek','Mittagessen','Schmetterling','Geburtstag','Wörterbuch','Ausflug'];
+var DIK_S=['Am Wochenende fahren wir an den See.','Der Zug hat Verspätung, weil es geschneit hat.','Meine Schwester liest gern spannende Bücher.','Wir müssen morgen früh aufstehen.','Im Garten wachsen Tomaten, Gurken und Salat.','Er sagte: „Ich habe dich nicht gesehen.“','Das Mädchen hat gestern einen Brief geschrieben.','Nach der Schule gehen wir zum Sportplatz.'];
+function bankDiktat(){
+  var w=shuffle(DIK_W).slice(0,3),s=shuffle(DIK_S).slice(0,5);
+  return w.concat(s).map(function(t){return typeQ(t,t,'Achte auf Groß- und Kleinschreibung, auf ß und ss'+(/[.!?“]$/.test(t)?' und auf die Satzzeichen.':'.'))});
+}
+
+/* ================= ENGLISCH ================= */
+var VOC=[['Lehrer','teacher'],['Schüler','pupil'],['Klassenzimmer','classroom'],['Federmäppchen','pencil case'],['Lineal','ruler'],['Stundenplan','timetable'],['Hausaufgaben','homework'],['Pause','break'],['Fach','subject'],['Tafel','board'],['Schulhof','playground'],['Oma','grandma'],['Opa','grandpa'],['Tante','aunt'],['Onkel','uncle'],['Cousin','cousin'],['Eltern','parents'],['Küche','kitchen'],['Schlafzimmer','bedroom'],['Badezimmer','bathroom'],['Garten','garden'],['Treppe','stairs'],['Fenster','window'],['Tür','door'],['Wohnzimmer','living room'],['Frühstück','breakfast'],['Mittagessen','lunch'],['Abendessen','dinner'],['Hähnchen','chicken'],['Kartoffel','potato'],['Erdbeere','strawberry'],['schwimmen','swim'],['lesen','read'],['zeichnen','draw'],['tanzen','dance'],['Fahrrad','bike'],['Freunde','friends'],['Montag','Monday'],['Dienstag','Tuesday'],['Mittwoch','Wednesday'],['Donnerstag','Thursday'],['Freitag','Friday'],['Samstag','Saturday'],['Sonntag','Sunday'],['Mai','May'],['Juni','June'],['Dezember','December'],['lustig','funny'],['langweilig','boring'],['schwierig','difficult'],['einfach','easy'],['müde','tired'],['hungrig','hungry'],['durstig','thirsty'],['öffnen','open'],['lernen','learn'],['arbeiten','work'],['helfen','help'],['denken','think'],['wohnen','live']];
+function bankVoc(){return VOC.map(function(v){var o=shuffle(VOC.filter(function(x){return x[1]!==v[1]})).slice(0,2).map(function(x){return x[1]});return choiceQ('vc'+v[1],'<small>Was heißt auf Englisch</small>'+v[0]+'?',v[1],o,{say:v[1],sayLang:'en-GB',sm:true,hint:'Nach der Antwort kannst du dir das Wort anhören und nachsprechen.'})})}
+function bankVocType(){return VOC.map(function(v){return {key:'vt'+v[1],q:'<small>Schreibe auf Englisch</small>'+v[0],kind:'type',eng:true,loose:true,answer:v[1],say:v[1],sayLang:'en-GB',sm:true,hint:'Das Wort hat '+v[1].replace(/ /g,'').length+' Buchstaben und beginnt mit „'+v[1].charAt(0)+'“.'}})}
+var GRAM=[['My brother ___ twelve years old.','is','are','am','Zu „he/she/it“ gehört „is“.'],['We ___ in the same class.','are','is','am','Zu „we/you/they“ gehört „are“.'],['I ___ Juli.','am','is','are','Zu „I“ gehört „am“.'],['They ___ my friends.','are','is','am','Zu „they“ gehört „are“.'],['She ___ got a new bike.','has','have','is','Zu „he/she/it“ gehört „has got“.'],['We ___ got two dogs.','have','has','are','Zu „we/you/they“ gehört „have got“.'],['My father ___ to work by car.','goes','go','going','Bei he/she/it bekommt das Verb im Simple Present ein -s oder -es.'],['I ___ football every Saturday.','play','plays','playing','Bei „I“ bekommt das Verb kein -s.'],['Tom ___ like pizza.','doesn’t','don’t','isn’t','Bei he/she/it verneint man mit „doesn’t“.'],['Do you ___ English?','speak','speaks','speaking','Nach „do/does“ steht die Grundform ohne -s.'],['one child, two ___','children','childs','childes','Unregelmäßiger Plural: child, children.'],['one mouse, two ___','mice','mouses','mices','Unregelmäßiger Plural: mouse, mice.'],['one box, two ___','boxes','boxs','boxies','Nach -x hängt man -es an.'],['one city, two ___','cities','citys','cityes','-y nach Konsonant wird zu -ies.'],['one foot, two ___','feet','foots','feets','Unregelmäßiger Plural: foot, feet.'],['one woman, two ___','women','womans','womens','Unregelmäßiger Plural: woman, women.'],['___ is your birthday? – In May.','When','Where','Who','Nach der Zeit fragt man mit „When“.'],['___ is your teacher? – Mrs Miller.','Who','What','When','Nach Personen fragt man mit „Who“.'],['___ do you live? – In Bonn.','Where','When','How','Nach dem Ort fragt man mit „Where“.'],['___ old are you?','How','What','Who','„How old“ fragt nach dem Alter.'],['The cat is ___ the table. (unter)','under','on','in','„under“ heißt „unter“.'],['The book is ___ the bag. (in)','in','on','at','„in“ heißt „in“.'],['There ___ three books on the desk.','are','is','am','Bei mehreren Dingen heißt es „there are“.'],['There ___ a cat in the garden.','is','are','am','Bei einem Ding heißt es „there is“.']];
+function bankGram(){return GRAM.map(function(g){return choiceQ('g'+g[0],'<small>Welche Form passt?</small>'+g[0],g[1],[g[2],g[3]],{sm:true,hint:g[4]})})}
+var ESAT=[['Ich gehe jeden Tag zur Schule.','I go to school every day.','I goes to school every day.','I am go to school every day.'],['Meine Schwester mag Pizza.','My sister likes pizza.','My sister like pizza.','My sister is like pizza.'],['Wir haben heute keine Hausaufgaben.','We have no homework today.','We has no homework today.','We are no homework today.'],['Wo wohnst du?','Where do you live?','Where you live?','Where are you live?'],['Er spielt gern Fußball.','He likes playing football.','He like playing football.','He is like playing football.'],['Es gibt einen Hund im Garten.','There is a dog in the garden.','There are a dog in the garden.','It gives a dog in the garden.'],['Kannst du mir helfen?','Can you help me?','Do you can help me?','Can you helping me?'],['Mein Geburtstag ist im Mai.','My birthday is in May.','My birthday are in May.','My birthday is at May.'],['Sie ist zwölf Jahre alt.','She is twelve years old.','She has twelve years.','She is twelve year old.'],['Ich habe einen Bruder.','I have got a brother.','I has got a brother.','I am got a brother.']];
+function bankESat(){return ESAT.map(function(s){return choiceQ('es'+s[0],'<small>Wie sagt man das auf Englisch?</small>'+s[0],s[1],[s[2],s[3]],{say:s[1],sayLang:'en-GB',sm:true,hint:'Achte auf das Verb: Bei he/she/it bekommt es ein -s, nach „do“ und „can“ steht die Grundform.'})})}
+
+/* ================= BIOLOGIE und ERDKUNDE ================= */
+var BIO=[['Welche Tiergruppe hat Federn?','Die Vögel','Die Reptilien','Die Säugetiere','Federn sind typisch für Vögel.'],['Zu welcher Gruppe gehört der Frosch?','Zu den Amphibien','Zu den Reptilien','Zu den Fischen','Amphibien leben im Wasser und an Land.'],['Welche Tiere säugen ihre Jungen mit Milch?','Die Säugetiere','Die Vögel','Die Fische','Der Name verrät es.'],['Womit atmen Fische?','Mit Kiemen','Mit Lungen','Mit der Haut allein','Sie nehmen den Sauerstoff aus dem Wasser auf.'],['Zu welcher Gruppe gehört die Eidechse?','Zu den Reptilien','Zu den Amphibien','Zu den Säugetieren','Reptilien haben trockene Schuppenhaut.'],['Welches Tier ist ein Säugetier?','Der Delfin','Der Hai','Die Forelle','Der Delfin atmet Luft und säugt seine Jungen.'],['Was haben alle Wirbeltiere?','Eine Wirbelsäule','Sechs Beine','Eine Schale','Der Name verrät es.'],['Welcher Pflanzenteil nimmt Wasser aus dem Boden auf?','Die Wurzel','Das Blatt','Die Blüte','Sie hält die Pflanze auch fest.'],['Wo findet die Fotosynthese statt?','In den grünen Blättern','In den Wurzeln','In den Blüten','Dort sitzt der grüne Farbstoff Chlorophyll.'],['Was brauchen Pflanzen für die Fotosynthese?','Licht, Wasser und Kohlenstoffdioxid','Nur Erde','Sauerstoff und Zucker','Aus diesen drei Dingen bauen sie Zucker.'],['Was geben Pflanzen bei der Fotosynthese an die Luft ab?','Sauerstoff','Kohlenstoffdioxid','Stickstoff','Den brauchen wir zum Atmen.'],['Welches Tier ist ein Insekt?','Die Biene','Die Spinne','Die Schnecke','Insekten haben sechs Beine.'],['Wie viele Beine hat ein Insekt?','6','8','4','Spinnen haben acht, Insekten sechs.'],['Von welchem Wildtier stammt der Hund ab?','Vom Wolf','Vom Fuchs','Vom Bären','Hunde und dieses Tier sind eng verwandt.']];
+function bankBio(){return BIO.map(function(b){return choiceQ('b'+b[0],b[0],b[1],[b[2],b[3]],{sm:true,hint:b[4]})})}
+var GEOG=[['Wie viele Kontinente gibt es?','7','5','9','Europa, Asien, Afrika, Nordamerika, Südamerika, Australien/Ozeanien, Antarktis.'],['Welcher Ozean ist der größte?','Der Pazifik','Der Atlantik','Der Indische Ozean','Er heißt auch Pazifischer Ozean oder Stiller Ozean.'],['Welcher Kontinent ist der größte?','Asien','Afrika','Europa','Hier liegen zum Beispiel China und Indien.'],['Wie heißt die Hauptstadt von Deutschland?','Berlin','München','Hamburg','Dort sitzt die Bundesregierung.'],['Wie heißt die Landeshauptstadt von Nordrhein-Westfalen?','Düsseldorf','Köln','Dortmund','Sie liegt am Rhein, aber es ist nicht die größte Stadt des Landes.'],['Welche Himmelsrichtung liegt zwischen Norden und Osten?','Nordosten','Südwesten','Nordwesten','Die Zwischenrichtung nennt beide Richtungen.'],['Ein Kartenmaßstab ist 1 : 100 000. Was sind 1 cm auf der Karte?','1 km in Wirklichkeit','10 km in Wirklichkeit','100 m in Wirklichkeit','100 000 cm sind 1000 m.'],['Welcher Fluss fließt durch Köln und Bonn?','Der Rhein','Die Elbe','Die Donau','Er ist einer der wichtigsten Flüsse Deutschlands.'],['Wie heißt der höchste Berg Deutschlands?','Die Zugspitze','Der Brocken','Der Feldberg','Er liegt in den Alpen.'],['Wie heißen die beiden Meere an Deutschlands Küste?','Nordsee und Ostsee','Mittelmeer und Nordsee','Ostsee und Schwarzes Meer','Sie liegen im Norden Deutschlands.'],['Welche Linie teilt die Erde in Nord- und Südhalbkugel?','Der Äquator','Der Nullmeridian','Der Polarkreis','Er verläuft in der Mitte, wo es besonders heiß ist.'],['Auf welchem Kontinent liegt Deutschland?','Europa','Asien','Afrika','Er ist nach der Göttin Europa benannt.'],['Auf welchem Kontinent liegt die Sahara?','Afrika','Asien','Australien','Sie ist die größte Trockenwüste der Erde.'],['Welches Gebirge liegt im Süden Deutschlands?','Die Alpen','Die Anden','Der Himalaya','Dort liegt auch die Zugspitze.'],['Wohin zeigt die Nadel eines Kompasses?','Nach Norden','Nach Süden','Nach Osten','Sie richtet sich nach dem Magnetfeld der Erde aus.']];
+function bankGeog(){return GEOG.map(function(b){return choiceQ('e'+b[0],b[0],b[1],[b[2],b[3]],{sm:true,hint:b[4]})})}
+
+/* ================= Fächer ================= */
+function fromGen(f){return function(){var seen={},out=[],g=0,q;while(out.length<ROUND&&g++<500){q=f();if(!seen[q.key]){seen[q.key]=1;out.push(q)}}return out}}
+function pickN(bank){return function(){return shuffle(bank()).slice(0,ROUND)}}
+function G(id,title,sub,make){return {id:id,title:title,sub:sub,make:make}}
+var IC={
+ math:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v9M2.5 7.5h9M13.5 17h8M14 3.5l7 7M21 3.5l-7 7M3 17h8M3 21h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+ de:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="15" fill="currentColor">Aa</text></svg>',
+ en:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H12l-4 4v-4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><text x="12" y="13.5" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="7" fill="currentColor">EN</text></svg>',
+ bio:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-14 14zM5 19l8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+ geo:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.5 3.5 3.5 14.500 0 18M12 3c-3.500 3.500-3.500 14.500 0 18"/></g></svg>'
+};
+var AREAS=[
+ {id:'ma',title:'Mathe',sub:'Zahlen, Rechnen, Geometrie',c:'#4560f0',c2:'#6d4de0',on:'#ffffff',icon:IC.math,groups:[
+  {name:'Rechnen',games:[
+   G('ma-schr','Schriftlich rechnen','Plus, Minus, Mal, Geteilt',fromGen(genSchriftlich)),
+   G('ma-kopf','Kopfrechnen','Einmaleins und Zehnerzahlen',fromGen(genKopf)),
+   G('ma-klam','Punkt vor Strich','Klammern und Rechenregeln',fromGen(genKlammer)),
+   G('ma-rund','Runden und Stellenwerte','Große Zahlen',fromGen(genRunden)),
+   G('ma-text','Textaufgaben','Alltag und Sachaufgaben',fromGen(genText))]},
+  {name:'Größen',games:[G('ma-gro','Größen umrechnen','Länge, Gewicht, Zeit',fromGen(genGroessen))]},
+  {name:'Geometrie',games:[
+   G('ma-fl','Umfang und Fläche','Rechteck und Quadrat',fromGen(genFlaeche)),
+   G('ma-geo','Geometrie-Wissen','Winkel, Körper, Figuren',pickN(bankGeo))]}]},
+ {id:'de',title:'Deutsch',sub:'Lesen, Rechtschreibung, Grammatik',c:'#d6366f',c2:'#9c2fc4',on:'#ffffff',icon:IC.de,groups:[
+  {name:'Lesen',games:[G('de-les','Lesen und Verstehen','Kurze Texte',pickN(bankLesen))]},
+  {name:'Rechtschreibung',games:[
+   G('de-dik','Diktat','Hören und aufschreiben',bankDiktat),
+   G('de-das','das oder dass','Ersatzprobe',pickN(bankDass)),
+   G('de-s','s, ss oder ß','Kurze und lange Vokale',pickN(bankSLaut)),
+   G('de-ver','Verlängern','Hund oder Hunt',pickN(bankVerl)),
+   G('de-zei','Zeichensetzung','Komma und wörtliche Rede',pickN(bankZ))]},
+  {name:'Grammatik',games:[
+   G('de-wa','Wortarten','Nomen, Verb, Adjektiv und mehr',pickN(bankWart)),
+   G('de-sg','Satzglieder','Subjekt, Prädikat, Objekt',pickN(bankSG)),
+   G('de-zf','Zeitformen','Präsens, Präteritum, Perfekt',pickN(bankZeit))]}]},
+ {id:'en',title:'Englisch',sub:'Vokabeln und Grammatik',c:'#0e8a78',c2:'#1273a8',on:'#ffffff',icon:IC.en,groups:[{name:'English',games:[
+  G('en-voc','Vokabeln','Wörter erkennen',pickN(bankVoc)),
+  G('en-vt','Vokabeln schreiben','Selbst tippen',pickN(bankVocType)),
+  G('en-gr','Grammar Check','be, have got, Plural, Fragen',pickN(bankGram)),
+  G('en-sat','Sätze übersetzen','Deutsch zu Englisch',pickN(bankESat))]}]},
+ {id:'bi',title:'Biologie',sub:'Tiere und Pflanzen',c:'#3f8f2d',c2:'#17897a',on:'#ffffff',icon:IC.bio,groups:[{name:'Natur',games:[G('bi-q','Bio-Quiz','Wirbeltiere, Pflanzen, Fotosynthese',pickN(bankBio))]}]},
+ {id:'er',title:'Erdkunde',sub:'Karten und Orientierung',c:'#e0851a',c2:'#d0561f',on:'#2b1700',icon:IC.geo,groups:[{name:'Welt',games:[G('er-q','Erdkunde-Quiz','Kontinente, Karten, Deutschland',pickN(bankGeog))]}]}
+];
+function areaStars(a){var t=0,m=0;a.groups.forEach(function(g){g.games.forEach(function(x){t+=store.stars[x.id]||0;m+=3})});return [t,m]}
+function dia(n){return '<span class="dia" aria-label="'+n+' von 3">'+[1,2,3].map(function(i){return i<=n?'◆':'<i>◆</i>'}).join('')+'</span>'}
+function sty(a){return 'style="--c:'+a.c+';--on:'+a.on+'"'}
+
+/* ================= Startseite ================= */
+var S={};
+function ring(){
+  var lvl=Math.floor(store.xp/XPL)+1,p=(store.xp%XPL)/XPL,C=2*Math.PI*34;
+  return '<svg class="ring" viewBox="0 0 84 84" role="img" aria-label="Level '+lvl+'"><circle class="bg" cx="42" cy="42" r="34"/><circle class="fg" cx="42" cy="42" r="34" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-p)).toFixed(1)+'"/><text x="42" y="41" font-size="22">'+lvl+'</text><text x="42" y="56" font-size="9" style="fill:var(--mute)">LEVEL</text></svg>';
+}
+function streakNow(){
+  var t=dayStr(new Date()),y=dayStr(new Date(Date.now()-864e5));
+  return (store.last===t||store.last===y)?store.streak:0;
+}
+function home(){
+  S={view:'home'};
+  app.innerHTML='<div class="top">'+ring()+'<div class="hi"><small>Willkommen zurück</small><h1>Hi Juli</h1><div class="chips"><span class="chip">XP <b>'+store.xp+'</b></span><span class="chip">Serie <b>'+streakNow()+'</b> Tage</span></div></div><button class="themebtn" id="theme" aria-label="Hell oder Dunkel wechseln">◐</button></div>'+
+  '<div class="tiles">'+AREAS.map(function(a){var s=areaStars(a);return '<button class="tile" data-id="'+a.id+'" style="--c:'+a.c+';--c2:'+a.c2+';--on:'+a.on+'">'+a.icon+'<span class="dm">'+s[0]+'/'+s[1]+' ◆</span><span><h2>'+a.title+'</h2><small>'+a.sub+'</small></span></button>'}).join('')+'</div>'+
+  '<p class="foot">Allgemeiner Stoff der 5. Klasse am Gymnasium (NRW). Die Inhalte lassen sich später an Schulbuch und Tests anpassen.</p>';
+  app.querySelectorAll('.tile').forEach(function(b){b.addEventListener('click',function(){area(b.dataset.id)})});
+  $('#theme').addEventListener('click',function(){store.theme=store.theme==='auto'?'dark':store.theme==='dark'?'light':'auto';persist();applyTheme()});
+  window.scrollTo(0,0);
+}
+function byArea(id){return AREAS.filter(function(a){return a.id===id})[0]}
+function area(id){
+  var a=byArea(id);S={view:'area',a:a};
+  app.innerHTML='<div '+sty(a)+'><div class="bar"><button class="back" id="back">‹ Übersicht</button></div><h1 class="atitle">'+a.title+'</h1>'+
+  a.groups.map(function(g){return '<div class="gh">'+g.name+'</div><div class="list">'+g.games.map(function(x){return '<button class="gcard" data-id="'+x.id+'"><span><h3>'+x.title+'</h3><small>'+x.sub+'</small></span>'+dia(store.stars[x.id]||0)+'</button>'}).join('')+'</div>'}).join('')+'</div>';
+  $('#back').addEventListener('click',home);
+  app.querySelectorAll('.gcard').forEach(function(b){b.addEventListener('click',function(){start(b.dataset.id)})});
+  window.scrollTo(0,0);
+}
+
+/* ================= Runde ================= */
+function findGame(id){var r=null;AREAS.forEach(function(a){a.groups.forEach(function(g){g.games.forEach(function(x){if(x.id===id)r={g:x,a:a}})})});return r}
+function start(id){
+  var f=findGame(id);
+  S={view:'quiz',a:f.a,g:f.g,qs:f.g.make().slice(0,ROUND),i:0,first:0,right:0,xp:0,locked:false,val:''};
+  S.qs.forEach(function(q){q.tries=0});
+  quiz();
+}
+var PRAISE=['Richtig!','Sauber!','Stark!','Genau so!','Punktlandung!','Läuft!'];
+var AGAIN=['Knapp daneben.','Fast.','Noch nicht ganz.','Nah dran.'];
+function cur(){return S.qs[S.i]}
+function quiz(){
+  var a=S.a,q=cur(),i;S.val='';S.locked=false;
+  var inp='';
+  if(q.kind==='choice'){
+    inp='<div class="choices'+(q.two?' two':'')+(q.three?' three':'')+(q.big?' big':'')+'">'+q.options.map(function(o,k){return '<button class="choice" data-i="'+k+'">'+o+'</button>'}).join('')+'</div>';
+  }else if(q.kind==='num'){
+    var keys=['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
+    inp='<div class="disp" id="disp" aria-live="polite">&nbsp;</div><div class="pad">'+keys.map(function(k){return '<button class="key'+(k==='✓'?' go':'')+'" data-k="'+k+'" aria-label="'+(k==='⌫'?'Löschen':k==='✓'?'Prüfen':k)+'">'+k+'</button>'}).join('')+'</div>';
+  }else{
+    inp='<input id="tin" class="tin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Deine Antwort"><div class="diff" id="diff"></div><div class="row" style="margin-top:12px">'+(q.eng?'':'<button class="btn ghost spk" id="sayq">'+SPK+'Nochmal hören</button>')+'<button class="btn" id="chk">Prüfen</button></div>';
+  }
+  var vis=q.vis||'',qtxt=q.q;
+  if(q.kind==='type'&&!hasSpeech&&!q.eng){vis='<p class="q" id="mem">'+q.answer+'</p>';qtxt='<small>Merke dir den Satz, gleich verschwindet er.</small>'}
+  var prog='';for(i=0;i<S.qs.length;i++)prog+='<i class="'+(i<S.i?'done':i===S.i?'now':'')+'"></i>';
+  app.innerHTML='<div '+sty(a)+'><div class="bar"><button class="back" id="back">‹ '+a.title+'</button><span class="cnt">'+(S.i+1)+' / '+S.qs.length+'</span></div><div class="prog">'+prog+'</div><div class="qcard">'+vis+'<p class="q'+(q.sm?' sm':'')+'">'+qtxt+'</p></div>'+inp+'<div class="fb" id="fb" hidden></div></div>';
+  $('#back').addEventListener('click',function(){area(a.id)});
+  if(q.kind==='choice'){
+    app.querySelectorAll('.choice').forEach(function(b){b.addEventListener('click',function(){onChoice(b)})});
+  }else if(q.kind==='num'){
+    app.querySelectorAll('.key').forEach(function(b){b.addEventListener('click',function(){press(b.dataset.k)})});
+  }else{
+    var tin=$('#tin');
+    tin.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();onType()}});
+    $('#chk').addEventListener('click',onType);
+    if(q.eng){tin.focus({preventScroll:true})}
+    else{
+      $('#sayq').addEventListener('click',function(){speak(q.say,q.sayLang,.85)});
+      if(hasSpeech){setTimeout(function(){if(S.qs&&cur()===q&&!S.locked)speak(q.say,q.sayLang,.85)},350);tin.focus({preventScroll:true})}
+      else setTimeout(function(){var m=$('#mem');if(m)m.textContent='· · ·'},5000);
+    }
+  }
+  window.scrollTo(0,0);
+}
+function fb(kind,msg,final,q){
+  var el=$('#fb'),last=S.i===S.qs.length-1;
+  el.hidden=false;el.className='fb '+kind;
+  var say=final&&q.say&&hasSpeech;
+  el.innerHTML='<p>'+msg+'</p>'+(final?'<div class="row">'+(say?'<button class="btn ghost spk" id="say">'+SPK+'Anhören</button>':'')+'<button class="btn" id="next">'+(last?'Fertig':'Weiter')+'</button></div>':'');
+  if(final){
+    if(say){$('#say').addEventListener('click',function(){speak(q.say,q.sayLang,.85)});if(q.kind==='choice')speak(q.say,q.sayLang,.85)}
+    $('#next').addEventListener('click',function(){if(last)finish();else{S.i++;quiz()}});
+    $('#next').focus({preventScroll:true});
+    try{$('#next').scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}
+  }
+}
+/* erster Fehler gibt einen Tipp, beim zweiten Fehler kommt die Lösung */
+function judge(ok,showText){
+  var q=cur();
+  if(ok){
+    S.locked=true;S.right++;S.xp+=q.tries===0?10:5;if(q.tries===0)S.first++;
+    fb('ok',pick(PRAISE)+(q.tries?' Beim zweiten Versuch. +5 XP':' +10 XP'),true,q);return 'ok';
+  }
+  q.tries++;
+  if(q.tries>=2){S.locked=true;fb('reveal','Das merken wir uns: <b>'+showText+'</b>',true,q);return 'reveal'}
+  fb('hint',pick(AGAIN)+' Tipp: '+(q.hint||'Schau noch einmal genau hin.'),false,q);return 'hint';
+}
+function onChoice(btn){
+  if(S.locked||btn.disabled)return;
+  var q=cur(),v=q.options[+btn.dataset.i],ok=v===q.answer;
+  var all=app.querySelectorAll('.choice');
+  btn.classList.add(ok?'ok':'try');btn.disabled=true;
+  var r=judge(ok,q.answer);
+  if(r==='ok'||r==='reveal'){all.forEach(function(b){b.disabled=true;if(q.options[+b.dataset.i]===q.answer)b.classList.add('ok')})}
+}
+function press(k){
+  if(S.locked)return;
+  var q=cur();
+  if(k==='⌫')S.val=S.val.slice(0,-1);
+  else if(k==='✓'){
+    if(!S.val)return;
+    var d=$('#disp'),r=judge(S.val===q.answer,q.answer);
+    d.classList.remove('hint','ok');
+    if(r==='ok'){d.classList.add('ok');app.querySelectorAll('.key').forEach(function(b){b.disabled=true})}
+    else if(r==='reveal'){d.textContent=q.answer;d.classList.add('ok');app.querySelectorAll('.key').forEach(function(b){b.disabled=true})}
+    else{d.classList.add('hint');S.val=''}
+    return;
+  }
+  else if(S.val.length<7)S.val+=k;
+  var dd=$('#disp');dd.classList.remove('hint');dd.textContent=S.val||' ';
+}
+function norm(s){return s.replace(/\s+/g,' ').trim()}
+function nl(s){return s.toLowerCase().replace(/[´`’‘]/g,"'").replace(/[.,!?]/g,'').replace(/\s+/g,' ').trim()}
+function onType(){
+  if(S.locked)return;
+  var q=cur(),tin=$('#tin'),v=norm(tin.value);
+  if(!v)return;
+  var ok=q.loose?nl(v)===nl(q.answer):v===q.answer,r=judge(ok,q.answer),df=$('#diff');
+  tin.classList.remove('hint','ok');
+  if(r==='ok'){tin.classList.add('ok');tin.disabled=true;df.innerHTML='';$('#chk').disabled=true}
+  else if(r==='reveal'){tin.value=q.answer;tin.classList.add('ok');tin.disabled=true;df.innerHTML='';$('#chk').disabled=true}
+  else{
+    tin.classList.add('hint');
+    var a1=q.loose?nl(v):v,a2=q.loose?nl(q.answer):q.answer,h='';
+    for(var i=0;i<a1.length;i++){h+=a1.charAt(i)===a2.charAt(i)?a1.charAt(i):'<mark>'+a1.charAt(i)+'</mark>'}
+    if(a1.length<a2.length)h+='<mark>…</mark>';
+    df.innerHTML='Dein Text: '+h;
+  }
+}
+document.addEventListener('keydown',function(e){
+  if(S.view!=='quiz'||!S.qs||e.target.tagName==='BUTTON'||e.target.tagName==='INPUT')return;
+  var q=cur();if(!q||q.kind!=='num')return;
+  if(/^[0-9]$/.test(e.key))press(e.key);
+  else if(e.key==='Backspace')press('⌫');
+  else if(e.key==='Enter'){if(S.locked){var n=$('#next');if(n)n.click()}else press('✓')}
+});
+
+/* ================= Ergebnis ================= */
+function finish(){
+  var a=S.a,g=S.g,f=S.first,st=f>=7?3:f>=5?2:1;
+  if((store.stars[g.id]||0)<st)store.stars[g.id]=st;
+  var before=Math.floor(store.xp/XPL)+1;
+  store.xp+=S.xp;
+  var t=dayStr(new Date()),y=dayStr(new Date(Date.now()-864e5));
+  if(store.last!==t){store.streak=(store.last===y?store.streak:0)+1;store.last=t}
+  persist();
+  var after=Math.floor(store.xp/XPL)+1;
+  var msg=['','Solide Runde. Mit Übung wird das noch besser.','Starke Runde. Nur noch wenige Fehler.','Fast perfekt. Das sitzt.'][st];
+  app.innerHTML='<div class="result" '+sty(a)+'><div class="medal m'+st+'" aria-label="'+['Bronze','Silber','Gold'][st-1]+'">'+['Bronze','Silber','Gold'][st-1]+'</div><h2>'+S.right+' von '+S.qs.length+' geschafft</h2><p>'+msg+'</p><div class="xpbox"><span class="chip">+'+S.xp+' XP</span><span class="chip">Serie <b>'+store.streak+'</b> Tage</span>'+(after>before?'<span class="chip"><b>Level '+after+'!</b></span>':'')+'</div><div class="row"><button class="btn" id="again">Noch eine Runde</button><button class="btn ghost" id="hm">Zurück</button></div></div>';
+  $('#again').addEventListener('click',function(){start(g.id)});
+  $('#hm').addEventListener('click',function(){area(a.id)});
+  S.view='result';window.scrollTo(0,0);
+}
+
+window.__juli={AREAS:AREAS,start:start,S:function(){return S}};
+if(hasSpeech){try{speechSynthesis.getVoices()}catch(e){}}
+home();
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}}
+})();
+</script>
+</body>
+</html>
