@@ -166,6 +166,8 @@ button{cursor:pointer}
 .choice:active{transform:scale(.98)}
 .choice.ok{background:var(--okbg);border-color:var(--ok)}
 .choice.try{background:var(--hintbg);border-color:var(--hint);opacity:.7}
+.choice.no{background:var(--hintbg);border-color:var(--hint);text-decoration:line-through}
+.tok.no{background:var(--hintbg);border-color:var(--hint);text-decoration:line-through}
 .choices.two{grid-template-columns:1fr 1fr}
 .choices.three{grid-template-columns:repeat(3,1fr)}
 .choices.big .choice{font-size:1.7rem}
@@ -531,22 +533,26 @@ function fb(kind,msg,final,q){
     try{$('#next').scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}
   }
 }
-/* erster Fehler gibt einen Tipp, beim zweiten Fehler kommt die Lösung */
-function judge(ok,showText){
-  var q=cur();
-  if(ok){
-    S.locked=true;S.right++;S.xp+=q.tries===0?10:5;if(q.tries===0)S.first++;
-    fb('ok',pick(PRAISE)+(q.tries?' Beim zweiten Versuch. +5 XP':' +10 XP'),true,q);return 'ok';
-  }
-  q.tries++;
-  if(q.tries>=2){S.locked=true;fb('reveal','Das merken wir uns: <b>'+showText+'</b>',true,q);return 'reveal'}
-  fb('hint',pick(AGAIN)+' Tipp: '+(q.hint||'Schau noch einmal genau hin.'),false,q);return 'hint';
+/* nur ein Versuch: richtig oder falsch. Bei falsch kommt gleich die Lösung, wenn möglich mit kurzer Erklärung */
+function erkl(q){
+  var t=String(q.q||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim(),a=String(q.show||q.answer),h=String(q.hint||''),m,x='';
+  if(q.expl)return q.expl;
+  if(q.kind==='num'&&/=\s*\?/.test(t)&&/^[\d\s.,×÷·:+−\-()=?a-zA-Zµ²³]+$/.test(t)){x=t.replace('?',/^\d{4,}$/.test(a)?a.replace(/\B(?=(\d{3})+(?!\d))/g,' '):a);if(!/Punkt vor Strich| sind |=/.test(h))h=''}
+  else if((m=/^Wie heißt „(.+)“ auf Englisch\?$/.exec(t))||(m=/^Was heißt auf Englisch (.+?)\?$/.exec(t))||(m=/^Schreibe auf Englisch:? (.+)$/.exec(t))||(m=/^Wie sagt man (?:das )?auf Englisch\? (.+)$/.exec(t))||(m=/^Was heißt das auf Deutsch\? (.+)$/.exec(t)))x=m[1]+' = '+a;
+  if(/nhören|nachsprechen|noch einmal|noch mal|Lies die|Lies den|Schau dir|Achte auf Groß|fängt an mit|Buchstaben und beginnt|verrät es|Spiel beide/.test(h))h='';
+  return [x,h].filter(Boolean).join('<br>');
+}
+function judge(ok,showText,given){
+  var q=cur();S.locked=true;
+  if(ok){S.right++;S.xp+=10;if(q.tries===0)S.first++;fb('ok',pick(PRAISE)+' +10 XP',true,q);return 'ok'}
+  q.tries++;var ex=erkl(q);
+  fb('reveal','Leider falsch'+(given?' (du hattest '+given+')':'')+'. Richtig ist: <b>'+showText+'</b>'+(ex?'<br><small>'+ex+'</small>':''),true,q);return 'reveal';
 }
 function onChoice(btn){
   if(S.locked||btn.disabled)return;
   var q=cur(),v=q.options[+btn.dataset.i],ok=v===q.answer;
   var all=app.querySelectorAll('.choice');
-  btn.classList.add(ok?'ok':'try');btn.disabled=true;
+  btn.classList.add(ok?'ok':'no');btn.disabled=true;
   var r=judge(ok,q.answer);
   if(r==='ok'||r==='reveal'){all.forEach(function(b){b.disabled=true;if(q.options[+b.dataset.i]===q.answer)b.classList.add('ok')})}
 }
@@ -556,7 +562,7 @@ function press(k){
   if(k==='⌫')S.val=S.val.slice(0,-1);
   else if(k==='✓'){
     if(!S.val)return;
-    var d=$('#disp'),r=judge(S.val===q.answer,q.answer);
+    var d=$('#disp'),r=judge(S.val===q.answer,q.answer,S.val);
     d.classList.remove('hint','ok');
     if(r==='ok'){d.classList.add('ok');app.querySelectorAll('.key').forEach(function(b){b.disabled=true})}
     else if(r==='reveal'){d.textContent=q.answer;d.classList.add('ok');app.querySelectorAll('.key').forEach(function(b){b.disabled=true})}
@@ -575,7 +581,7 @@ function onType(){
   var ok=q.loose?nl(v)===nl(q.answer):v===q.answer,r=judge(ok,q.answer),df=$('#diff');
   tin.classList.remove('hint','ok');
   if(r==='ok'){tin.classList.add('ok');tin.disabled=true;df.innerHTML='';$('#chk').disabled=true}
-  else if(r==='reveal'){tin.value=q.answer;tin.classList.add('ok');tin.disabled=true;df.innerHTML='';$('#chk').disabled=true}
+  else if(r==='reveal'){var b1=q.loose?nl(v):v,b2=q.loose?nl(q.answer):q.answer,hh='';for(var j=0;j<b1.length;j++){var c1=b1.charAt(j).replace(/&/g,'&amp;').replace(/</g,'&lt;');hh+=b1.charAt(j)===b2.charAt(j)?c1:'<mark>'+c1+'</mark>'}if(b1.length<b2.length)hh+='<mark>…</mark>';tin.value=q.answer;tin.classList.add('ok');tin.disabled=true;df.innerHTML='Dein Text: '+hh;$('#chk').disabled=true}
   else{
     tin.classList.add('hint');
     var a1=q.loose?nl(v):v,a2=q.loose?nl(q.answer):q.answer,h='';
@@ -1193,7 +1199,7 @@ function lernRec(q,ok){
   lsave();clearTimeout(lTimer);lTimer=setTimeout(lsend,1500);
 }
 var _quiz=quiz;quiz=function(){S.t0=Date.now();return _quiz.apply(this,arguments)};
-var _judge=judge;judge=function(ok,t){var r=_judge(ok,t);if(r==='ok'||r==='reveal')lernRec(cur(),r==='ok');return r};
+var _judge=judge;judge=function(ok,t,g){var r=_judge(ok,t,g);if(r==='ok'||r==='reveal')lernRec(cur(),r==='ok');return r};
 var _home=home;home=function(){_home();
   var c=lcfg(),b=document.createElement('p');b.className='foot';
   b.innerHTML='<button class="btn ghost" id="lnk" style="width:auto;padding:8px 16px;font-size:.85rem">👪 Eltern-Verbindung'+(c?' ✓':'')+'</button>';
