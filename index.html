@@ -205,6 +205,26 @@ button{cursor:pointer}
 .result h2{font-size:1.9rem;margin:6px 0 4px;font-weight:800;letter-spacing:-.02em}
 .result p{margin:0 0 6px;color:var(--mute)}
 .xpbox{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 22px}
+.thelp{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 12px;margin:0 0 12px;text-align:left}
+.thelp summary{font-weight:800;cursor:pointer;font-size:1rem;padding:12px 4px}
+.thelp ul{margin:8px 0 0;padding-left:1.15em}
+.thelp li{margin:5px 0;font-size:.92rem;font-weight:700;line-height:1.35}
+.thelp b{color:var(--c)}
+.clk{width:min(230px,64vw);height:auto;display:block;margin:2px auto 4px;user-select:none}
+.clkleg{margin:6px 0 0;color:var(--mute);font-size:.8rem;font-weight:700;line-height:1.35}
+.phrase{font-weight:800;font-size:clamp(1.4rem,6vw,2rem);line-height:1.2;margin:2px 0 0;letter-spacing:-.02em;text-wrap:balance}
+.digitime{font-size:2.4rem;font-weight:800;letter-spacing:.03em;line-height:1.1;margin:2px 0}
+.tchip{display:inline-block;margin:4px 0 2px;padding:3px 12px;border-radius:99px;background:var(--c);color:var(--on);font-weight:800;font-size:.9rem}
+.choices.timech .choice{font-size:1.05rem;line-height:1.25;padding:12px 10px}
+.choices.clocks{grid-template-columns:1fr 1fr}
+.choices.clocks .choice{padding:8px;line-height:0}
+.choices.clocks .clk{width:min(168px,40vw);margin:0 auto}
+.choices.clocks .choice:last-child:nth-child(odd){grid-column:1 / -1}
+.choice.clkbtn.no{text-decoration:none;opacity:.42}
+.tstep{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}
+.tstep button{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:12px 8px;font-weight:800;font-size:1.05rem;touch-action:manipulation}
+.tstep button:disabled{opacity:.35}
+.btn.block{display:block;width:100%}
 </style>
 
 <script>
@@ -221,8 +241,9 @@ var ROUND=8,XPL=150;
 
 /* ================= Speicher ================= */
 var KEY='julis-levelup-v1';
-var store={stars:{},xp:0,streak:0,last:'',theme:'auto',gems:0,mon:[],path:0};
+var store={stars:{},xp:0,streak:0,last:'',theme:'auto',gems:0,mon:[],path:0,timeOk:0};
 try{var raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){for(var k in store){if(raw[k]!==undefined)store[k]=raw[k]}}}catch(e){}
+store.timeOk=+store.timeOk||0;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 function applyTheme(){var r=document.documentElement;if(store.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',store.theme)}
 applyTheme();
@@ -388,6 +409,223 @@ function bankBio(){return BIO.map(function(b){return choiceQ('b'+b[0],b[0],b[1],
 var GEOG=[['Wie viele Kontinente gibt es?','7','5','9','Europa, Asien, Afrika, Nordamerika, Südamerika, Australien/Ozeanien, Antarktis.'],['Welcher Ozean ist der größte?','Der Pazifik','Der Atlantik','Der Indische Ozean','Er heißt auch Pazifischer Ozean oder Stiller Ozean.'],['Welcher Kontinent ist der größte?','Asien','Afrika','Europa','Hier liegen zum Beispiel China und Indien.'],['Wie heißt die Hauptstadt von Deutschland?','Berlin','München','Hamburg','Dort sitzt die Bundesregierung.'],['Wie heißt die Landeshauptstadt von Nordrhein-Westfalen?','Düsseldorf','Köln','Dortmund','Sie liegt am Rhein, aber es ist nicht die größte Stadt des Landes.'],['Welche Himmelsrichtung liegt zwischen Norden und Osten?','Nordosten','Südwesten','Nordwesten','Die Zwischenrichtung nennt beide Richtungen.'],['Ein Kartenmaßstab ist 1 : 100 000. Was sind 1 cm auf der Karte?','1 km in Wirklichkeit','10 km in Wirklichkeit','100 m in Wirklichkeit','100 000 cm sind 1000 m.'],['Welcher Fluss fließt durch Köln und Bonn?','Der Rhein','Die Elbe','Die Donau','Er ist einer der wichtigsten Flüsse Deutschlands.'],['Wie heißt der höchste Berg Deutschlands?','Die Zugspitze','Der Brocken','Der Feldberg','Er liegt in den Alpen.'],['Wie heißen die beiden Meere an Deutschlands Küste?','Nordsee und Ostsee','Mittelmeer und Nordsee','Ostsee und Schwarzes Meer','Sie liegen im Norden Deutschlands.'],['Welche Linie teilt die Erde in Nord- und Südhalbkugel?','Der Äquator','Der Nullmeridian','Der Polarkreis','Er verläuft in der Mitte, wo es besonders heiß ist.'],['Auf welchem Kontinent liegt Deutschland?','Europa','Asien','Afrika','Er ist nach der Göttin Europa benannt.'],['Auf welchem Kontinent liegt die Sahara?','Afrika','Asien','Australien','Sie ist die größte Trockenwüste der Erde.'],['Welches Gebirge liegt im Süden Deutschlands?','Die Alpen','Die Anden','Der Himalaya','Dort liegt auch die Zugspitze.'],['Wohin zeigt die Nadel eines Kompasses?','Nach Norden','Nach Süden','Nach Osten','Sie richtet sich nach dem Magnetfeld der Erde aus.']];
 function bankGeog(){return GEOG.map(function(b){return choiceQ('e'+b[0],b[0],b[1],[b[2],b[3]],{sm:true,hint:b[4]})})}
 
+/* ================= ENGLISCH: Uhrzeit ================= */
+var TIME_STEP_AT=8, TIME_AMPM_AT=24;
+var ENN=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+var DEH=['','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'];
+var ENMIN={5:'five',10:'ten',20:'twenty',25:'twenty-five'};
+function timePhrase(h,m){
+  var H=ENN[h], nh=ENN[h===12?1:h+1];
+  if(m===0)return H+" o'clock";
+  if(m===15)return 'quarter past '+H;
+  if(m===30)return 'half past '+H;
+  if(m===45)return 'quarter to '+nh;
+  if(m<30)return ENMIN[m]+' past '+H;
+  return ENMIN[60-m]+' to '+nh;
+}
+function halbDe(h){return 'halb '+DEH[h===12?1:h+1]}
+function timeExpl(h,m,ap){
+  var nh=h===12?1:h+1, s;
+  if(m===0)s="o'clock sagt man nur bei der vollen Stunde, also nur bei :00.";
+  else if(m===15)s='quarter heißt Viertel, past heißt nach. 15 Minuten nach '+h+' Uhr.';
+  else if(m===45)s='Nach halb sagt man to, das heißt vor. Ein Viertel fehlt bis '+nh+' Uhr.';
+  else if(m===30)s='half past '+ENN[h]+' ist '+h+':30. Falle: Auf Deutsch heißt das „'+halbDe(h)+'“, auf Englisch aber nicht half past '+ENN[nh]+'.';
+  else if(m<30)s='Bis halb, also bis :30, sagt man past (nach) und bleibt bei der '+h+'. „minutes“ darfst du mitsagen, musst du aber nicht.';
+  else s='Nach halb sagt man to (vor). Es fehlen '+(60-m)+' Minuten bis '+nh+' Uhr, deshalb zählst du zur nächsten Stunde.';
+  if(ap==='am')s+=' a.m. heißt vormittags.';
+  if(ap==='pm')s+=' p.m. heißt nachmittags oder abends.';
+  return s;
+}
+function normClockText(s){
+  s=String(s||'').toLowerCase();
+  s=s.replace(/[\u00a0\u202f]/g,' ');
+  s=s.replace(/[´`’‘]/g,"'");
+  s=s.replace(/[-‐‑‒–—]/g,' ');
+  s=s.replace(/\./g,'');
+  s=s.replace(/[,!?;:]/g,'');
+  s=s.replace(/\s+/g,' ').trim();
+  s=s.replace(/^(it is|it's|its)\s+/,'');
+  s=s.replace(/\bo\s*'\s*clock\b/g,"o'clock");
+  s=s.replace(/\bo\s+clock\b/g,"o'clock");
+  s=s.replace(/\boclock\b/g,"o'clock");
+  return s;
+}
+function wordsToNums(s){
+  s=s.replace(/\btwenty\s*five\b/g,'25');
+  var map=[['twelve','12'],['eleven','11'],['eight','8'],['seven','7'],['three','3'],['four','4'],['five','5'],['nine','9'],['ten','10'],['six','6'],['two','2'],['one','1'],['twenty','20']];
+  map.forEach(function(p){s=s.replace(new RegExp('\\b'+p[0]+'\\b','g'),p[1])});
+  return s.replace(/\s+/g,' ').trim();
+}
+function hourOk(n){return n>=1&&n<=12}
+function parseTimeBody(s){
+  var m,H;
+  if((m=/^(\d{1,2}) o'clock$/.exec(s))){H=+m[1];return hourOk(H)?{h:H,m:0}:null}
+  if((m=/^half past (\d{1,2})$/.exec(s))){H=+m[1];return hourOk(H)?{h:H,m:30}:null}
+  if((m=/^quarter past (\d{1,2})$/.exec(s))){H=+m[1];return hourOk(H)?{h:H,m:15}:null}
+  if((m=/^quarter to (\d{1,2})$/.exec(s))){H=+m[1];if(!hourOk(H))return null;return {h:H===1?12:H-1,m:45}}
+  if((m=/^(25|20|10|5) past (\d{1,2})$/.exec(s))){H=+m[2];if(!hourOk(H))return null;return {h:H,m:+m[1]}}
+  if((m=/^(25|20|10|5) to (\d{1,2})$/.exec(s))){H=+m[2];if(!hourOk(H))return null;return {h:H===1?12:H-1,m:60-(+m[1])}}
+  return null;
+}
+function timeMatch(input,h,m,needAp){
+  var s=wordsToNums(normClockText(input));
+  s=s.replace(/\b(25|20|10|5)\s+(?:minutes|minute|mins|min)\s+(past|to)\b/g,'$1 $2');
+  s=s.replace(/\ba\s+m\b/g,'am').replace(/\bp\s+m\b/g,'pm');
+  s=s.replace(/^an?\s+(?=quarter\b)/,'');
+  var ap='',mm=s.match(/^(.*\S)\s+(am|pm)$/),md=s.match(/^(.*\S)\s+in the (morning|afternoon|evening)$/);
+  if(mm){s=mm[1].trim();ap=mm[2]}
+  else if(md){s=md[1].trim();ap=md[2]==='morning'?'am':'pm'}
+  var got=parseTimeBody(s);
+  if(!got||got.h!==h||got.m!==m)return false;
+  if(needAp)return ap===needAp;
+  return true;
+}
+function nextHour(h){return h===12?1:h+1}
+function prevHour(h){return h===1?12:h-1}
+function trapTimes(h,m){
+  var nh=nextHour(h),ph=prevHour(h);
+  if(m===0)return [[h,30],[h,15],[nh,0]];
+  if(m===15)return [[h,45],[h,30],[nh,15]];
+  if(m===30)return [[nh,30],[h,15],[h,0]];
+  if(m===45)return [[h,15],[ph,45],[h,30]];
+  if(m<30){
+    var near=m===5?10:m===10?20:m===20?25:20;
+    return [[ph,60-m],[nh,m],[h,near]];
+  }
+  var left=60-m, nearL=left===25?20:left===20?25:left===10?5:10;
+  return [[h,left],[ph,m],[h,nearL]];
+}
+function trapPhrases(h,m){
+  var ok=timePhrase(h,m), out=[], seen={};
+  seen[ok]=1;
+  trapTimes(h,m).forEach(function(t){var p=timePhrase(t[0],t[1]);if(!seen[p]){seen[p]=1;out.push(p)}});
+  ['one o\'clock','half past six','quarter past three','ten to four'].forEach(function(p){if(out.length<2&&!seen[p]){seen[p]=1;out.push(p)}});
+  return out;
+}
+function trapClocks(h,m){
+  var out=[], seen={};seen[h+':'+m]=1;
+  trapTimes(h,m).forEach(function(t){var k=t[0]+':'+t[1];if(!seen[k]){seen[k]=1;out.push(t)}});
+  return out.slice(0,2);
+}
+function clockSvg(h,m,mode){
+  function xy(deg,len){var t=deg*Math.PI/180;return [50+Math.sin(t)*len,50-Math.cos(t)*len]}
+  function n(v){return (Math.round(v*10)/10)}
+  var ticks='',nums='',i,a,b,tp,num;
+  for(i=0;i<12;i++){
+    a=xy(i*30,40);b=xy(i*30,44.5);
+    ticks+='<line x1="'+n(a[0])+'" y1="'+n(a[1])+'" x2="'+n(b[0])+'" y2="'+n(b[1])+'" stroke="var(--mute)" stroke-width="'+(i%3===0?1.8:1.1)+'" stroke-linecap="round"/>';
+    num=i===0?12:i;tp=xy(i*30,32);
+    nums+='<text x="'+n(tp[0])+'" y="'+n(tp[1])+'" text-anchor="middle" dominant-baseline="central" font-size="8.5" font-weight="800" fill="var(--ink)" font-family="system-ui,sans-serif">'+num+'</text>';
+  }
+  var ha=(h%12)*30+m*0.5, ma=m*6, hp=xy(ha,16), mp=xy(ma,25);
+  var aria=mode==='pick'?' aria-hidden="true"':(mode==='q'?' role="img" aria-label="Analoge Uhr"':' role="img" aria-label="Uhr '+h+':'+pad2(m)+'"');
+  function hand(x,y,cls,color,sw){return '<line'+(cls?' class="'+cls+'"':'')+' x1="50" y1="50" x2="'+n(x)+'" y2="'+n(y)+'" stroke="'+color+'" stroke-width="'+sw+'" stroke-linecap="round"/>'}
+  return '<svg class="clk" viewBox="0 0 100 100"'+aria+'>'
+    +'<circle cx="50" cy="50" r="47" fill="var(--bg)" stroke="var(--c)" stroke-width="3.2"/>'
+    +ticks+nums
+    +hand(hp[0],hp[1],'','var(--bg)',6.2)
+    +hand(hp[0],hp[1],'hand h','var(--c)',3.5)
+    +hand(mp[0],mp[1],'','var(--bg)',4.4)
+    +hand(mp[0],mp[1],'hand m','var(--ink)',2.15)
+    +'<circle cx="50" cy="50" r="2.3" fill="var(--c)"/></svg>';
+}
+function drawTime(ampm){
+  if(ampm){
+    var ap=Math.random()<0.5?'am':'pm';
+    var hs=ap==='am'?pick([7,8,9,10,11]):pick([1,2,3,4,5,6,7,8]);
+    var mins=(store.timeOk||0)>=TIME_STEP_AT&&Math.random()<0.45?[5,10,20,25,35,40,50,55]:[0,15,30,45];
+    return {h:hs,m:pick(mins),ap:ap};
+  }
+  var easy=(store.timeOk||0)<TIME_STEP_AT||Math.random()<0.5;
+  return {h:rnd(1,12),m:pick(easy?[0,15,30,45]:[5,10,20,25,35,40,50,55]),ap:''};
+}
+function otherTime(h,m,step){
+  var mins=[],x,hh,mm,g=0;
+  for(x=0;x<60;x+=step)mins.push(x);
+  do{hh=rnd(1,12);mm=mins[rnd(0,mins.length-1)];g++}while(hh===h&&mm===m&&g<40);
+  return [hh,mm];
+}
+function dayWord(h,ap){if(ap==='am')return 'vormittags';return h>=6?'abends':'nachmittags'}
+function makeTimeQ(mode, force){
+  var t=force&&force.h?{h:force.h,m:force.m,ap:force.ap||''}:drawTime(mode==='ampm');
+  if(mode==='ampm'&&!t.ap)t.ap=Math.random()<0.5?'am':'pm';
+  var h=t.h,m=t.m,ap=mode==='ampm'?(t.ap||'am'):'';
+  var phrase=timePhrase(h,m)+(ap?(ap==='am'?' a.m.':' p.m.'):'');
+  var q={key:'tm-'+mode+'-'+h+'-'+pad2(m)+(ap?'-'+ap:''),time:1,h:h,m:m,ap:ap,phrase:phrase,sm:true,say:phrase,sayLang:'en-GB',autoSay:true,expl:timeExpl(h,m,ap)};
+  if(mode==='clock-c'||mode==='dig-c'||mode==='ampm'){
+    var traps=trapPhrases(h,m), opts;
+    if(mode==='ampm'){
+      var other=timePhrase(h,m)+(ap==='am'?' p.m.':' a.m.');
+      var twist=traps[0]+(ap==='am'?' a.m.':' p.m.');
+      opts=shuffle([phrase,other,twist]);
+    }else opts=shuffle([phrase,traps[0],traps[1]]);
+    q.kind='choice';q.answer=phrase;q.options=opts;
+    if(mode==='clock-c'){q.q='Wie heißt diese Uhrzeit auf Englisch?';q.vis=clockSvg(h,m,'q')+'<p class="clkleg">kurz und farbig = Stunde, lang = Minuten</p>'}
+    else if(mode==='dig-c'){q.q='Wie sagt man das auf Englisch?';q.vis='<div class="digitime">'+h+':'+pad2(m)+'</div>'}
+    else{q.q='Wie sagt man das auf Englisch, mit a.m. oder p.m.?';q.vis='<span class="tchip">'+dayWord(h,ap)+'</span><div class="digitime">'+h+':'+pad2(m)+'</div>'}
+    return q;
+  }
+  if(mode==='clock-t'||mode==='dig-t'){
+    q.kind='type';q.eng=true;q.answer=phrase;q.ph='englische Uhrzeit';q.aria='Englische Uhrzeit';
+    q.match=function(v){return timeMatch(v,h,m,ap)};
+    if(mode==='clock-t'){q.q='Schreibe die Uhrzeit auf Englisch.';q.vis=clockSvg(h,m,'q')+'<p class="clkleg">kurz und farbig = Stunde, lang = Minuten</p>'}
+    else{q.q='Schreibe die Uhrzeit auf Englisch.';q.vis='<div class="digitime">'+h+':'+pad2(m)+'</div>'}
+    return q;
+  }
+  if(mode==='phrase-c'){
+    q.kind='clocks';q.answer=phrase+' ('+h+':'+pad2(m)+')';q.options=shuffle([[h,m]].concat(trapClocks(h,m)));
+    q.q='Welche Uhr zeigt das?';q.vis='<p class="phrase">'+phrase+'</p>';
+    q.expl+=' Die richtige Uhr ist grün.';
+    return q;
+  }
+  var step=(store.timeOk||0)>=TIME_STEP_AT?5:15;
+  q.kind='set';q.step=step;q.start=otherTime(h,m,step);q.answer=phrase+' ('+h+':'+pad2(m)+')';
+  q.q='Stelle diese Uhrzeit ein.';q.vis='<p class="phrase">'+phrase+'</p>';
+  q.stepNote=step===15?'Die Tasten springen von Viertel zu Viertel.':'Die Tasten springen in 5er-Schritten.';
+  q.expl+=' Die Zeiger zeigen jetzt die richtige Zeit.';
+  return q;
+}
+function makeTimeRound(){
+  var modes=['clock-c','clock-t','phrase-c','phrase-s','dig-c','dig-t','clock-c','phrase-s'];
+  if((store.timeOk||0)>=TIME_AMPM_AT)modes[7]='ampm';
+  modes=shuffle(modes);
+  var used={},out=[],i,q,g;
+  for(i=0;i<modes.length;i++){
+    g=0;
+    do{q=makeTimeQ(modes[i]);g++}while(used[q.h+':'+q.m]&&g<40);
+    used[q.h+':'+q.m]=1;
+    out.push(q);
+  }
+  return out;
+}
+function genTime(){
+  var modes=['clock-c','clock-t','phrase-c','phrase-s','dig-c','dig-t'];
+  if((store.timeOk||0)>=TIME_AMPM_AT&&Math.random()<0.18)modes.push('ampm');
+  return makeTimeQ(pick(modes));
+}
+function timeSub(){
+  var n=store.timeOk||0;
+  if(n>=TIME_AMPM_AT)return 'past/to, 5er-Schritte, a.m./p.m.';
+  if(n>=TIME_STEP_AT)return 'mit five, ten, twenty, twenty-five';
+  return "o'clock, half past, quarter";
+}
+function timeHelp(){
+  var n=store.timeOk||0, open=(S.i===0&&n===0)?' open':'';
+  var status=n<TIME_STEP_AT
+    ?'Noch '+(TIME_STEP_AT-n)+' richtige '+((TIME_STEP_AT-n)===1?'Antwort':'Antworten')+', dann kommen five, ten, twenty und twenty-five dazu.'
+    :n<TIME_AMPM_AT
+      ?'Die 5er-Schritte sind frei: five, ten, twenty, twenty-five, past und to.'
+      :'Die 5er-Schritte sind frei. Ab und zu kommt a.m. (vormittags) oder p.m. (nachmittags/abends) dazu.';
+  return '<details class="thelp"'+open+'><summary>Merkhilfe zur Uhrzeit</summary><ul>'
+    +"<li><b>o'clock</b> nur bei :00. 4:00 = four o'clock.</li>"
+    +'<li><b>past</b> = nach. Bis halb bleibst du bei der Stunde. 4:10 = ten past four.</li>'
+    +'<li><b>to</b> = vor. Nach halb zählst du zur nächsten Stunde. 4:50 = ten to five.</li>'
+    +'<li><b>quarter</b> = Viertel, 15 Minuten. 4:15 = quarter past four. 4:45 = quarter to five.</li>'
+    +'<li><b>half past seven</b> = 7:30. Falle: Auf Deutsch sagt man „halb acht“. Auf Englisch ist das nicht half past eight!</li>'
+    +'<li>Kurzer farbiger Zeiger = Stunde, langer Zeiger = Minuten. Von einer Zahl zur nächsten sind es 5 Minuten.</li>'
+    +'<li>„minutes“ darfst du sagen (ten minutes past four), du musst aber nicht.</li>'
+    +'</ul><p class="clkleg">'+status+'</p></details>';
+}
 /* ================= Fächer ================= */
 function fromGen(f){return function(){var seen={},out=[],g=0,q;while(out.length<ROUND&&g++<500){q=f();if(!seen[q.key]){seen[q.key]=1;out.push(q)}}return out}}
 function pickN(bank){return function(){return shuffle(bank()).slice(0,ROUND)}}
@@ -428,11 +666,12 @@ var AREAS=[
    G('de-wa','Wortarten','Nomen, Verb, Adjektiv und mehr',pickN(bankWart)),
    G('de-sg','Satzglieder','Subjekt, Prädikat, Objekt',pickN(bankSG)),
    G('de-zf','Zeitformen','Präsens, Präteritum, Perfekt',pickN(bankZeit))]}]},
- {id:'en',title:'Englisch',sub:'Vokabeln und Grammatik',c:'#0e8a78',c2:'#1273a8',on:'#ffffff',icon:IC.en,groups:[{name:'English',games:[
+ {id:'en',title:'Englisch',sub:'Vokabeln, Grammatik, Uhrzeit',c:'#0e8a78',c2:'#1273a8',on:'#ffffff',icon:IC.en,groups:[{name:'English',games:[
   G('en-voc','Vokabeln','Wörter erkennen',pickN(bankVoc)),
   G('en-vt','Vokabeln schreiben','Selbst tippen',pickN(bankVocType)),
   G('en-gr','Grammar Check','be, have got, Plural, Fragen',pickN(bankGram)),
-  G('en-sat','Sätze übersetzen','Deutsch zu Englisch',pickN(bankESat))]}]},
+  G('en-sat','Sätze übersetzen','Deutsch zu Englisch',pickN(bankESat)),
+  (function(){var g=G('en-time','Uhrzeit',"o'clock, half past, quarter",makeTimeRound);g.subFn=timeSub;return g})()]}]},
  {id:'bi',title:'Biologie',sub:'Tiere und Pflanzen',c:'#3f8f2d',c2:'#17897a',on:'#ffffff',icon:IC.bio,groups:[{name:'Natur',games:[G('bi-q','Bio-Quiz','Wirbeltiere, Pflanzen, Fotosynthese',pickN(bankBio))]}]},
  {id:'er',title:'Erdkunde',sub:'Karten und Orientierung',c:'#e0851a',c2:'#d0561f',on:'#2b1700',icon:IC.geo,groups:[{name:'Welt',games:[G('er-q','Erdkunde-Quiz','Kontinente, Karten, Deutschland',pickN(bankGeog))]}]},
  {id:'du',title:'Duell',sub:'Spiele für zwei',c:'#b5348a',c2:'#7a2ea8',on:'#ffffff',noStars:true,tag:function(){return '2 Spieler'},icon:IC.duel,groups:[{name:'Zu zweit',games:[G('du-4','Vier gewinnt','Aufgaben lösen, Steine setzen',function(){return []}),G('du-ttt','Drei gewinnt','Schnell und knifflig',function(){return []}),G('du-mem','Memory-Duell','Aufgabe lösen, Karten aufdecken',function(){return []}),G('du-race','Wettlauf','Wer ist zuerst im Ziel?',function(){return []}),G('du-rope','Seilziehen','Zieh das Seil zu dir',function(){return []}),G('du-castle','Burg-Duell','Bauen oder angreifen',function(){return []}),G('du-ship','Schiffe versenken','Aufgabe lösen, schießen',function(){return []})]}]},
@@ -468,7 +707,7 @@ function area(id){
   var a=byArea(id);S={view:'area',a:a};
   if(a.custom)return a.custom();
   app.innerHTML='<div '+sty(a)+'><div class="bar"><button class="back" id="back">‹ Übersicht</button></div><h1 class="atitle">'+a.title+'</h1>'+
-  a.groups.map(function(g){return '<div class="gh">'+g.name+'</div><div class="list">'+g.games.map(function(x){return '<button class="gcard" data-id="'+x.id+'"><span><h3>'+x.title+'</h3><small>'+x.sub+'</small></span>'+(a.noStars?'':dia(store.stars[x.id]||0))+'</button>'}).join('')+'</div>'}).join('')+'</div>';
+  a.groups.map(function(g){return '<div class="gh">'+g.name+'</div><div class="list">'+g.games.map(function(x){return '<button class="gcard" data-id="'+x.id+'"><span><h3>'+x.title+'</h3><small>'+(x.subFn?x.subFn():x.sub)+'</small></span>'+(a.noStars?'':dia(store.stars[x.id]||0))+'</button>'}).join('')+'</div>'}).join('')+'</div>';
   $('#back').addEventListener('click',home);
   app.querySelectorAll('.gcard').forEach(function(b){b.addEventListener('click',function(){start(b.dataset.id)})});
   window.scrollTo(0,0);
@@ -481,7 +720,7 @@ function start(id){
   if(id==='ws-raten')return ratenStart();
   if(id==='ws-suche')return sucheStart();
   var f=findGame(id);
-  S={view:'quiz',a:f.a,g:f.g,qs:f.g.make().slice(0,f.g.n||ROUND),i:0,first:0,right:0,xp:0,locked:false,val:''};
+  S={view:'quiz',a:f.a,g:f.g,qs:f.g.make().slice(0,f.g.n||ROUND),i:0,first:0,right:0,xp:0,locked:false,val:'',timeWas:store.timeOk||0};
   S.qs.forEach(function(q){q.tries=0});
   quiz();
 }
@@ -490,29 +729,44 @@ var AGAIN=['Knapp daneben.','Fast.','Noch nicht ganz.','Nah dran.'];
 function cur(){return S.qs[S.i]}
 function quiz(){
   var a=S.a,q=cur(),i;S.val='';S.locked=false;
+  if(q.kind==='set'){S.sh=q.start[0];S.sm=q.start[1]}
   var inp='';
   if(q.kind==='choice'){
-    inp='<div class="choices'+(q.two?' two':'')+(q.three?' three':'')+(q.big?' big':'')+'">'+q.options.map(function(o,k){return '<button class="choice" data-i="'+k+'">'+o+'</button>'}).join('')+'</div>';
+    inp='<div class="choices'+(q.time?' timech':'')+(q.two?' two':'')+(q.three?' three':'')+(q.big?' big':'')+'">'+q.options.map(function(o,k){return '<button class="choice" data-i="'+k+'">'+o+'</button>'}).join('')+'</div>';
+  }else if(q.kind==='clocks'){
+    inp='<div class="choices clocks">'+q.options.map(function(o,k){return '<button type="button" class="choice clkbtn" data-i="'+k+'" aria-label="Uhr '+o[0]+':'+pad2(o[1])+'">'+clockSvg(o[0],o[1],'pick')+'</button>'}).join('')+'</div>';
+  }else if(q.kind==='set'){
+    inp='<div id="setface">'+clockSvg(S.sh,S.sm,'set')+'</div><div class="disp" id="disp" aria-live="polite">'+S.sh+':'+pad2(S.sm)+'</div><div class="tstep">'
+      +'<button type="button" data-dir="h-" aria-label="Stunde zurück">Stunde −</button>'
+      +'<button type="button" data-dir="h+" aria-label="Stunde vor">Stunde +</button>'
+      +'<button type="button" data-dir="m-" aria-label="Minuten zurück">Min −</button>'
+      +'<button type="button" data-dir="m+" aria-label="Minuten vor">Min +</button></div><p class="clkleg">'+q.stepNote+'</p><button type="button" class="btn block" id="chk">Prüfen</button>';
   }else if(q.kind==='num'){
     var keys=['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
     inp='<div class="disp" id="disp" aria-live="polite">&nbsp;</div><div class="pad">'+keys.map(function(k){return '<button class="key'+(k==='✓'?' go':'')+'" data-k="'+k+'" aria-label="'+(k==='⌫'?'Löschen':k==='✓'?'Prüfen':k)+'">'+k+'</button>'}).join('')+'</div>';
   }else{
-    inp='<input id="tin" class="tin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Deine Antwort"><div class="diff" id="diff"></div><div class="row" style="margin-top:12px">'+(q.eng?'':'<button class="btn ghost spk" id="sayq">'+SPK+'Nochmal hören</button>')+'<button class="btn" id="chk">Prüfen</button></div>';
+    inp='<input id="tin" class="tin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"'+(q.sayLang?' lang="'+q.sayLang+'"':'')+' placeholder="'+(q.ph?String(q.ph).replace(/"/g,'&quot;'):'')+'" aria-label="'+(q.aria?String(q.aria).replace(/"/g,'&quot;'):'Deine Antwort')+'"><div class="diff" id="diff"></div><div class="row" style="margin-top:12px">'+(q.eng?'':'<button class="btn ghost spk" id="sayq">'+SPK+'Nochmal hören</button>')+'<button class="btn" id="chk">Prüfen</button></div>';
   }
   var vis=q.vis||'',qtxt=q.q;
   if(q.kind==='type'&&!hasSpeech&&!q.eng){vis='<p class="q" id="mem">'+q.answer+'</p>';qtxt='<small>Merke dir den Satz, gleich verschwindet er.</small>'}
   var prog='';for(i=0;i<S.qs.length;i++)prog+='<i class="'+(i<S.i?'done':i===S.i?'now':'')+'"></i>';
-  app.innerHTML='<div '+sty(a)+'><div class="bar"><button class="back" id="back">‹ '+a.title+'</button><span class="cnt">'+(S.duel?S.duel:(S.i+1)+' / '+S.qs.length)+'</span></div>'+(S.duel?'':'<div class="prog">'+prog+'</div>')+'<div class="qcard">'+vis+'<p class="q'+(q.sm?' sm':'')+'">'+qtxt+'</p></div>'+inp+'<div class="fb" id="fb" hidden></div></div>';
+  var help=q.time?timeHelp():'';
+  app.innerHTML='<div '+sty(a)+'><div class="bar"><button class="back" id="back">‹ '+a.title+'</button><span class="cnt">'+(S.duel?S.duel:(S.i+1)+' / '+S.qs.length)+'</span></div>'+(S.duel?'':'<div class="prog">'+prog+'</div>')+help+'<div class="qcard">'+vis+'<p class="q'+(q.sm?' sm':'')+'">'+qtxt+'</p></div>'+inp+'<div class="fb" id="fb" hidden></div></div>';
   $('#back').addEventListener('click',function(){area(a.id)});
   if(q.kind==='choice'){
     app.querySelectorAll('.choice').forEach(function(b){b.addEventListener('click',function(){onChoice(b)})});
+  }else if(q.kind==='clocks'){
+    app.querySelectorAll('.choice').forEach(function(b){b.addEventListener('click',function(){onClocks(b)})});
+  }else if(q.kind==='set'){
+    app.querySelectorAll('.tstep button').forEach(function(b){b.addEventListener('click',function(){onSetDir(b.dataset.dir)})});
+    $('#chk').addEventListener('click',onSet);
   }else if(q.kind==='num'){
     app.querySelectorAll('.key').forEach(function(b){b.addEventListener('click',function(){press(b.dataset.k)})});
   }else{
     var tin=$('#tin');
     tin.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();onType()}});
     $('#chk').addEventListener('click',onType);
-    if(q.eng){tin.focus({preventScroll:true})}
+    if(q.eng){if(!q.time)tin.focus({preventScroll:true})}
     else{
       $('#sayq').addEventListener('click',function(){speak(q.say,q.sayLang,.85)});
       if(hasSpeech){setTimeout(function(){if(S.qs&&cur()===q&&!S.locked)speak(q.say,q.sayLang,.85)},350);tin.focus({preventScroll:true})}
@@ -527,7 +781,7 @@ function fb(kind,msg,final,q){
   var say=final&&q.say&&hasSpeech;
   el.innerHTML='<p>'+msg+'</p>'+(final?'<div class="row">'+(say?'<button class="btn ghost spk" id="say">'+SPK+'Anhören</button>':'')+'<button class="btn" id="next">'+(last&&!S.onDone?'Fertig':'Weiter')+'</button></div>':'');
   if(final){
-    if(say){$('#say').addEventListener('click',function(){speak(q.say,q.sayLang,.85)});if(q.kind==='choice')speak(q.say,q.sayLang,.85)}
+    if(say){$('#say').addEventListener('click',function(){speak(q.say,q.sayLang,.85)});if(q.kind==='choice'||q.autoSay)speak(q.say,q.sayLang,.85)}
     $('#next').addEventListener('click',function(){if(last){if(S.onDone)S.onDone(S.right>0);else finish()}else{S.i++;quiz()}});
     $('#next').focus({preventScroll:true});
     try{$('#next').scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}
@@ -544,7 +798,7 @@ function erkl(q){
 }
 function judge(ok,showText,given){
   var q=cur();S.locked=true;
-  if(ok){S.right++;S.xp+=10;if(q.tries===0)S.first++;fb('ok',pick(PRAISE)+' +10 XP',true,q);return 'ok'}
+  if(ok){S.right++;S.xp+=10;if(q.tries===0)S.first++;if(q.time){store.timeOk=(+store.timeOk||0)+1;persist()}fb('ok',pick(PRAISE)+' +10 XP',true,q);return 'ok'}
   q.tries++;var ex=erkl(q);
   fb('reveal','Leider falsch'+(given?' (du hattest '+given+')':'')+'. Richtig ist: <b>'+showText+'</b>'+(ex?'<br><small>'+ex+'</small>':''),true,q);return 'reveal';
 }
@@ -555,6 +809,37 @@ function onChoice(btn){
   btn.classList.add(ok?'ok':'no');btn.disabled=true;
   var r=judge(ok,q.answer);
   if(r==='ok'||r==='reveal'){all.forEach(function(b){b.disabled=true;if(q.options[+b.dataset.i]===q.answer)b.classList.add('ok')})}
+}
+function onClocks(btn){
+  if(S.locked||btn.disabled)return;
+  var q=cur(),o=q.options[+btn.dataset.i],ok=o[0]===q.h&&o[1]===q.m;
+  var all=app.querySelectorAll('.choice');
+  btn.classList.add(ok?'ok':'no');btn.disabled=true;
+  var r=judge(ok,q.answer);
+  if(r==='ok'||r==='reveal'){all.forEach(function(b){b.disabled=true;var oo=q.options[+b.dataset.i];if(oo[0]===q.h&&oo[1]===q.m)b.classList.add('ok')})}
+}
+function paintSet(){
+  var face=$('#setface');if(face)face.innerHTML=clockSvg(S.sh,S.sm,'set');
+  var d=$('#disp');if(d&&!d.classList.contains('ok'))d.textContent=S.sh+':'+pad2(S.sm);
+}
+function onSetDir(dir){
+  if(S.locked)return;
+  var q=cur(),step=q.step||5;
+  if(dir==='h-')S.sh=S.sh===1?12:S.sh-1;
+  else if(dir==='h+')S.sh=S.sh===12?1:S.sh+1;
+  else if(dir==='m-')S.sm=(S.sm-step+60)%60;
+  else if(dir==='m+')S.sm=(S.sm+step)%60;
+  paintSet();
+}
+function onSet(){
+  if(S.locked)return;
+  var q=cur(),got=S.sh+':'+pad2(S.sm),ok=S.sh===q.h&&S.sm===q.m;
+  var r=judge(ok,q.answer,ok?'':got);
+  app.querySelectorAll('.tstep button').forEach(function(b){b.disabled=true});
+  var chk=$('#chk');if(chk)chk.disabled=true;
+  if(r==='reveal'){S.sh=q.h;S.sm=q.m}
+  var d=$('#disp');if(d){d.textContent=q.h+':'+pad2(q.m);d.classList.add('ok')}
+  paintSet();
 }
 function press(k){
   if(S.locked)return;
@@ -578,7 +863,7 @@ function onType(){
   if(S.locked)return;
   var q=cur(),tin=$('#tin'),v=norm(tin.value);
   if(!v)return;
-  var ok=q.loose?nl(v)===nl(q.answer):v===q.answer,r=judge(ok,q.answer),df=$('#diff');
+  var ok=q.match?q.match(v):(q.loose?nl(v)===nl(q.answer):v===q.answer),r=judge(ok,q.answer),df=$('#diff');
   tin.classList.remove('hint','ok');
   if(r==='ok'){tin.classList.add('ok');tin.disabled=true;df.innerHTML='';$('#chk').disabled=true}
   else if(r==='reveal'){var b1=q.loose?nl(v):v,b2=q.loose?nl(q.answer):q.answer,hh='';for(var j=0;j<b1.length;j++){var c1=b1.charAt(j).replace(/&/g,'&amp;').replace(/</g,'&lt;');hh+=b1.charAt(j)===b2.charAt(j)?c1:'<mark>'+c1+'</mark>'}if(b1.length<b2.length)hh+='<mark>…</mark>';tin.value=q.answer;tin.classList.add('ok');tin.disabled=true;df.innerHTML='Dein Text: '+hh;$('#chk').disabled=true}
@@ -611,6 +896,12 @@ function finish(){
   persist();
   var after=Math.floor(store.xp/XPL)+1;
   var msg=['','Solide Runde. Mit Übung wird das noch besser.','Starke Runde. Nur noch wenige Fehler.','Fast perfekt. Das sitzt.'][st];
+  if(g.id==='en-time'){
+    var was=S.timeWas||0, now=+store.timeOk||0, left;
+    if(was<TIME_STEP_AT&&now>=TIME_STEP_AT)msg+=' Neu frei: five, ten, twenty und twenty-five.';
+    else if(was<TIME_AMPM_AT&&now>=TIME_AMPM_AT)msg+=' Ab jetzt kommt ab und zu a.m. und p.m. dazu. Past und to bleiben die Hauptsache.';
+    else if(now<TIME_STEP_AT){left=TIME_STEP_AT-now;msg+=' Noch '+left+' richtige '+(left===1?'Antwort':'Antworten')+' bis zu den 5er-Schritten.';}
+  }
   app.innerHTML='<div class="result" '+sty(a)+'><div class="medal m'+st+'" aria-label="'+['Bronze','Silber','Gold'][st-1]+'">'+['Bronze','Silber','Gold'][st-1]+'</div><h2>'+S.right+' von '+S.qs.length+' geschafft</h2><p>'+msg+'</p><div class="xpbox"><span class="chip">+'+S.xp+' XP</span><span class="chip">+'+gm+' Kristalle</span><span class="chip">Serie <b>'+store.streak+'</b> Tage</span>'+(after>before?'<span class="chip"><b>Level '+after+'!</b></span>':'')+'</div><div class="row"><button class="btn" id="again">Noch eine Runde</button><button class="btn ghost" id="hm">Zurück</button></div></div>';
   $('#again').addEventListener('click',function(){start(g.id)});
   $('#hm').addEventListener('click',function(){area(a.id)});
@@ -938,11 +1229,11 @@ function raceMove(){
 function mixGen(fs,n){return function(){var seen={},out=[],g=0,q;while(out.length<n&&g++<800){q=pick(fs)();if(!seen[q.key]){seen[q.key]=1;out.push(q)}}return out}}
 function bk(b){return function(){return pick(b())}}
 function pfadGames(){
-  var all=[genSchriftlich,genKlammer,genKopf,genRunden,bk(bankWart),bk(bankDass),bk(bankSLaut),bk(bankVerl),bk(bankVoc),bk(bankGram),bk(bankESat),bk(bankBio),bk(bankGeog)];
+  var all=[genSchriftlich,genKlammer,genKopf,genRunden,bk(bankWart),bk(bankDass),bk(bankSLaut),bk(bankVerl),bk(bankVoc),bk(bankGram),bk(bankESat),genTime,bk(bankBio),bk(bankGeog)];
   var st=[
    ['Rechenhafen','Schriftlich rechnen',[genSchriftlich]],['Klammerturm','Punkt vor Strich und Kopfrechnen',[genKlammer,genKopf]],['Zahlenbrücke','Runden und Größen',[genRunden,genGroessen]],
    ['Textwerkstatt','Wortarten und Satzglieder',[bk(bankWart),bk(bankSG)]],['Rechtschreibwald','das/dass, s-Laute, Verlängern',[bk(bankDass),bk(bankSLaut),bk(bankVerl)]],
-   ['Englischer Hafen','Vokabeln und Grammar',[bk(bankVoc),bk(bankGram),bk(bankESat)]],['Naturpfad','Biologie und Erdkunde',[bk(bankBio),bk(bankGeog)]],['Finale','Der große Boss',all]];
+   ['Englischer Hafen','Vokabeln, Grammar, Uhrzeit',[bk(bankVoc),bk(bankGram),bk(bankESat),genTime]],['Naturpfad','Biologie und Erdkunde',[bk(bankBio),bk(bankGeog)]],['Finale','Der große Boss',all]];
   return st.map(function(s,i){var g=G('pf-'+i,s[0],s[1],mixGen(s[2],i===7?10:ROUND));if(i===7)g.n=10;return g});
 }
 function pfadMap(){
@@ -1185,7 +1476,7 @@ function shipAI(){
 var LKID='juli',LKEY=KEY+'-lern',LS={};
 try{LS=JSON.parse(localStorage.getItem(LKEY)||'{}')||{}}catch(e){LS={}}
 function lday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
-var FASTMS={choice:1200,num:2000,type:2500,tap:1200};
+var FASTMS={choice:1200,num:2000,type:2500,tap:1200,clocks:2500,set:3000};
 function lsave(){try{var cut=Date.now()-40*864e5;Object.keys(LS).forEach(function(k){if(new Date(k+'T12:00:00').getTime()<cut)delete LS[k]});localStorage.setItem(LKEY,JSON.stringify(LS))}catch(e){}}
 function lcfg(){try{return JSON.parse(localStorage.getItem('helden-cloud')||'null')}catch(e){return null}}
 function lurl(c,d){return c.url.replace(/\/+$/,'')+'/familie/'+encodeURIComponent(c.key)+'/lernen/'+LKID+'/'+d+'.json'}
